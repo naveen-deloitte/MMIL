@@ -234,6 +234,7 @@ def build_proposal_view(
     basic = [
         _item("proposal_number", "Proposal number", case.proposal_number, "case_record",
               note=number_note, evidence=number_evidence),
+        _item("applicant_name", "Applicant name", case.applicant_display_name, "case_record"),
         _item("insurer", "Insurance company", policy.get("insurer"), "product_selection"),
         _item("product_name", "Product name", policy.get("product_name") or case.product_name,
               "product_selection" if policy else "case_record"),

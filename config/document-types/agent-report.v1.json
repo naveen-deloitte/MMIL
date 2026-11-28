@@ -1,0 +1,136 @@
+{
+  "document_type": "agent_report",
+  "schema_version": "1.0.0",
+  "display_name": "Agent report",
+  "classification": {
+    "hints": ["agent report", "agent's confidential report", "advisor report", "sales representative report"],
+    "minimum_confidence": 0.8,
+    "separation_margin": 0.1,
+    "on_uncertain": "require_type_selection"
+  },
+  "constraints": {
+    "media_types": ["application/pdf", "image/jpeg", "image/png", "image/tiff"],
+    "max_pages": 20
+  },
+  "extraction": {
+    "strategy": "deterministic_only",
+    "prompt_version": "agent-report-local-1.0.0",
+    "capture_additional_facts": false
+  },
+  "additional_facts": {
+    "enabled": false,
+    "allowed_categories": [],
+    "citations_required": true,
+    "max_items": 0
+  },
+  "fields": [
+    {
+      "path": "agent.name",
+      "label": "Agent name",
+      "description": "Name of the agent or advisor who completed the report, as stated.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent details",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Agent|Advisor|Adviser)\\s+Name\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,120}?)\\s*$"}]
+    },
+    {
+      "path": "agent.code",
+      "label": "Agent code",
+      "description": "Agent or advisor code, as stated.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent details",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Agent|Advisor|Adviser)\\s+(?:Code|ID|Number|No\\.?)\\s*[:\\-]\\s*(?P<value>[A-Za-z0-9][A-Za-z0-9/._-]{1,40})\\s*$"}]
+    },
+    {
+      "path": "agent.report_date",
+      "label": "Report date",
+      "description": "Date the agent signed or submitted the report, as stated.",
+      "data_type": "date",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent details",
+      "patterns": [{"regex": "(?im)^\\s*(?:Report|Declaration)\\s+Date\\s*[:\\-]\\s*(?P<value>\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\s+[A-Za-z]{3,9}\\s+\\d{4})\\s*$"}]
+    },
+    {
+      "path": "agent.relationship",
+      "label": "Relationship with life assured",
+      "description": "How the agent knows the life assured, as stated.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Relationship",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*Relationship\\s+(?:with|to)\\s+(?:the\\s+)?(?:Life\\s+Assured|Proposer|Applicant)\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,120}?)\\s*$"}]
+    },
+    {
+      "path": "agent.years_known",
+      "label": "Years known",
+      "description": "Number of years the agent has known the life assured, as stated.",
+      "data_type": "integer",
+      "ui_section": "supporting_documents",
+      "ui_group": "Relationship",
+      "patterns": [{"regex": "(?im)^\\s*(?:Years\\s+Known|Known\\s+(?:the\\s+)?(?:Life\\s+Assured|Proposer|Applicant)\\s+(?:for|since)(?:\\s+\\(years\\))?)\\s*[:\\-]\\s*(?P<value>\\d{1,2})(?:\\s*years?)?\\s*$"}]
+    },
+    {
+      "path": "agent.met_in_person",
+      "label": "Met life assured in person",
+      "description": "Whether the agent states they met the life assured in person.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Relationship",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Met\\s+(?:the\\s+)?(?:Life\\s+Assured|Proposer|Applicant)\\s+in\\s+Person|Personally\\s+Met)\\s*[:\\-]\\s*(?P<value>Yes|No)\\s*$"}]
+    },
+    {
+      "path": "agent.observed_occupation",
+      "label": "Occupation (agent observed)",
+      "description": "Occupation of the life assured as reported by the agent.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent observations",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Occupation|Occupation\\s+of\\s+(?:the\\s+)?Life\\s+Assured)\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,120}?)\\s*$"}]
+    },
+    {
+      "path": "agent.estimated_income",
+      "label": "Annual income (agent estimate)",
+      "description": "Annual income of the life assured as estimated by the agent. Never treated as verified income.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent observations",
+      "patterns": [{"regex": "(?im)^\\s*(?:Estimated\\s+)?Annual\\s+Income(?:\\s+\\(estimated\\))?\\s*[:\\-]\\s*(?:INR|Rs\\.?|\u20b9)?\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*$"}]
+    },
+    {
+      "path": "agent.health_observations",
+      "label": "Health observations",
+      "description": "Any health concern the agent reports observing, as written.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent observations",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*Health\\s+(?:Observations?|Remarks?|Condition)\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,300}?)\\s*$"}]
+    },
+    {
+      "path": "agent.lifestyle_observations",
+      "label": "Lifestyle observations",
+      "description": "Lifestyle, habits or hazardous activities the agent reports, as written.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent observations",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Lifestyle|Habits)(?:\\s+(?:Observations?|Remarks?))?\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,300}?)\\s*$"}]
+    },
+    {
+      "path": "agent.recommendation",
+      "label": "Agent recommendation",
+      "description": "The agent's own recommendation, as written. It is not an underwriting decision.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Agent recommendation",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?im)^\\s*(?:Agent(?:'s)?\\s+)?Recommendation\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,300}?)\\s*$"}]
+    }
+  ]
+}

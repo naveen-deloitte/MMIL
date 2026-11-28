@@ -1354,3 +1354,8 @@ select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: 0.6;
 .financial-summary-card > strong { color: var(--gray-10); font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .financial-summary-card.missing > strong { color: var(--gray-5); font-size: 14px; font-weight: 500; }
 .financial-missing { margin: 0; color: var(--gray-7); font-size: 12px; }
+.financial-summary-card > small { color: var(--gray-6); font-size: 11px; }
+.financial-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.financial-table th { text-align: left; color: var(--gray-6); font-size: 11px; font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--gray-3); }
+.financial-table td { padding: 9px 10px; border-bottom: 1px solid var(--gray-2, var(--gray-3)); color: var(--gray-10); }
+.financial-table td.financial-gap { color: #a4262c; font-weight: 700; }

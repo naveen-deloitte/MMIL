@@ -151,9 +151,10 @@ class ProcessingService:
             "kyc_individual",
             "financial_document",
             "proposal_form",
+            "agent_report",
             *IDENTITY_DOCUMENT_TYPES,
         }:
-            # Identity, financial and proposal documents are never sent to an external provider.
+            # Identity, financial, proposal and agent documents are never sent to an external provider.
             return DeterministicLocalProvider()
         if self.provider is None:
             self.provider = build_provider(self.settings)
@@ -351,6 +352,14 @@ class ProcessingService:
                 or additional_facts
                 or ai_analysis
             ):
+                logger.warning(
+                    "Provider items rejected job_id=%s provider=%s rejections=%s fields=%d facts=%d",
+                    job_id,
+                    provider.name,
+                    provider_rejection_counts,
+                    len(provider_response.fields),
+                    len(provider_response.additional_facts),
+                )
                 raise ProcessingError("provider_items_unusable", retryable=False)
             validate_grounding(candidates, pages, document.id, document.version)
 
