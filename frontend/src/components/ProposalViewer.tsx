@@ -51,7 +51,7 @@ export function ProposalViewer({ caseId, onClose }: { caseId: string; onClose: (
 
   return (
     <DrawerShell
-      title={response ? `Proposal ${response.proposal_number}` : `Case ${caseId}`}
+      title={response ? `Proposal ${response.proposal_number} · ${response.applicant_display_name}` : `Case ${caseId}`}
       eyebrow="Proposal document"
       onClose={onClose}
       closeLabel="Close proposal document"

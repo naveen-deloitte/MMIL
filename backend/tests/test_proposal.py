@@ -105,6 +105,8 @@ def test_proposal_details_combine_sources_without_overwriting(client: TestClient
     data = items(view)
     instalment = case["policy_details"]["indicative_quote"]["amount"]
 
+    assert data["applicant_name"]["value"] == "Rahul Sharma"
+    assert data["applicant_name"]["source"] == "case_record"
     assert data["insurer"]["value"] == "Demo Life Assurance Ltd (fictional)"
     assert data["insurer"]["source"] == "product_selection"
     assert data["proposal_date"]["value"] == "2026-11-15"
