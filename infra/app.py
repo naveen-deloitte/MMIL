@@ -1,7 +1,8 @@
 """CDK entry point for the MMIL demo deployment.
 
 Deploys one self-contained stack (``Mmil-<stage>``) into the existing Launchpad VPC. It does not
-modify any ``Launchpad-*`` stack. Required context: ``allowedCidrs`` (comma-separated client IPs).
+modify any ``Launchpad-*`` stack. Required context: ``allowedCidrs`` (comma-separated CIDRs, or
+``0.0.0.0/0`` for all IPs; the site always asks for the username and password).
 """
 
 from __future__ import annotations
@@ -28,14 +29,13 @@ def ctx(name: str) -> str:
 
 
 stage = ctx("stage")
+# Every request needs the site username and password (nginx basic auth), so the site may be opened
+# to all IPs with -c allowedCidrs=0.0.0.0/0. A narrower list still adds a second layer.
 allowed_cidrs = _list(app.node.try_get_context("allowedCidrs"))
 if not allowed_cidrs:
     raise SystemExit(
-        "Missing -c allowedCidrs=<your-ip>/32. The app uses demo sign-in, so access is "
-        "limited to the listed IPs."
+        "Missing -c allowedCidrs=... Use 0.0.0.0/0 for all IPs, or a list of <ip>/32 values."
     )
-if any(cidr in {"0.0.0.0/0", "::/0"} for cidr in allowed_cidrs):
-    raise SystemExit("allowedCidrs must not be open to the whole internet (demo sign-in).")
 
 MmilStack(
     app,

@@ -80,6 +80,31 @@ class MmilStack(Stack):
             secret_string_value=SecretValue.cfn_parameter(model_key),
         )
 
+        # Sign-in prompt in front of the whole site (nginx basic auth).
+        auth_user = CfnParameter(
+            self,
+            "AuthUser",
+            type="String",
+            default="mmil",
+            min_length=3,
+            allowed_pattern="[A-Za-z0-9._-]+",
+            description="Username for the site sign-in prompt",
+        )
+        auth_password = CfnParameter(
+            self,
+            "AuthPassword",
+            type="String",
+            no_echo=True,
+            min_length=12,
+            description="Password for the site sign-in prompt (12+ characters)",
+        )
+        auth_secret = secretsmanager.Secret(
+            self,
+            "SitePasswordSecret",
+            description="MMIL demo site password",
+            secret_string_value=SecretValue.cfn_parameter(auth_password),
+        )
+
         # --- Storage ---------------------------------------------------------------------------
         file_system = efs.FileSystem(
             self,
@@ -104,6 +129,7 @@ class MmilStack(Stack):
             self,
             "AlbSecurityGroup",
             vpc=vpc,
+            # Changing this text would replace the security group, so it stays as first deployed.
             description="MMIL demo ALB - allowed client IPs only",
             allow_all_outbound=True,
         )
@@ -218,6 +244,8 @@ class MmilStack(Stack):
         web = task.add_container(
             "web",
             image=web_image,
+            environment={"BASIC_AUTH_USER": auth_user.value_as_string},
+            secrets={"BASIC_AUTH_PASSWORD": ecs.Secret.from_secrets_manager(auth_secret)},
             logging=log_driver("web"),
             port_mappings=[ecs.PortMapping(container_port=8080)],
         )
@@ -246,7 +274,7 @@ class MmilStack(Stack):
             port=8080,
             protocol=elbv2.ApplicationProtocol.HTTP,
             targets=[service.load_balancer_target(container_name="web", container_port=8080)],
-            health_check=elbv2.HealthCheck(path="/", healthy_http_codes="200"),
+            health_check=elbv2.HealthCheck(path="/healthz", healthy_http_codes="200"),
             deregistration_delay=Duration.seconds(10),
         )
 
