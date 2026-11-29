@@ -159,7 +159,6 @@ export function AssessmentKpis({
   const { recommendation, risk_score: risk, financial, proposed_terms: proposed, revised_premium: revised } = result;
   const exposure = financial.exposure;
   const currency = exposure.currency ?? proposed.currency;
-  const demo = Boolean(recommendation.rule_set?.is_demo);
 
   const exposureValue = exposure.total_exposure ?? exposure.proposed_sum_assured;
   const exposureDetail = exposure.proposed_sum_assured === null
@@ -186,7 +185,6 @@ export function AssessmentKpis({
         value={recommendation.status === "available" ? recommendation.label : NOT_AVAILABLE}
         detail={recommendation.reason}
         tone={recommendation.code === "refer_to_underwriter" ? "warning" : undefined}
-        badge={demo ? "Demo rules" : undefined}
       />
       <Kpi
         label="Financial cover exposure"
@@ -205,7 +203,6 @@ export function AssessmentKpis({
           ? `${risk.band}: ${risk.interpretation} Scale ${risk.scale_min}–${risk.scale_max}, higher is riskier.`
           : risk.reason ?? "No approved risk model is configured."}
         tone={risk.band === "High" ? "warning" : undefined}
-        badge={risk.model && !risk.model.approved ? "Not an approved model" : undefined}
       />
     </div>
   );
@@ -345,12 +342,6 @@ export function AssessmentFindings({
         <p className="quiet-message">No assessment has been generated yet.</p>
       ) : (
         <>
-          {result.inputs.rule_set?.is_demo ? (
-            <p className="product-demo-note">
-              Demo underwriting rules and scoring model. They are illustrative only and are not the
-              insurer's approved guidelines.
-            </p>
-          ) : null}
           <div className="assessment-recommendation">
             <strong>{result.recommendation.status === "available" ? result.recommendation.label : NOT_AVAILABLE}</strong>
             <span>{result.recommendation.reason}</span>

@@ -70,7 +70,6 @@ type MedicalView = "summary" | "vitals" | "lab-reports" | "knockout-checks" | "a
 type CaseSection =
   | "Document Review"
   | "HITL Review"
-  | "Case Evidence"
   | "Identity Verification"
   | "Underwriting Assessment"
   | "Underwriting Variance Review";
@@ -80,16 +79,14 @@ type UploadDocumentType =
   | "kyc_individual"
   | "aadhaar_card"
   | "pan_card"
-  | "financial_document"
-  | "agent_report";
+  | "financial_document";
 const identityDocumentTypes = new Set(["aadhaar_card", "pan_card"]);
 // Documents reviewed as a plain list of extracted fields (no medical/KYC tabs).
-const fieldListDocumentTypes = new Set([...identityDocumentTypes, "financial_document", "proposal_form", "agent_report"]);
+const fieldListDocumentTypes = new Set([...identityDocumentTypes, "financial_document", "proposal_form"]);
 
 const caseSections: CaseSection[] = [
   "Document Review",
   "HITL Review",
-  "Case Evidence",
   "Identity Verification",
   "Underwriting Assessment",
   "Underwriting Variance Review",
@@ -108,7 +105,6 @@ const underwritingSections = [
   "Financial review",
   "Occupation & lifestyle",
   "TSAR & compliance",
-  "Agent report",
   "Fraud review",
   "Reinsurance",
 ] as const;
@@ -545,7 +541,6 @@ export default function App() {
                   || value === "aadhaar_card"
                   || value === "pan_card"
                   || value === "financial_document"
-                  || value === "agent_report"
                 ) {
                   setUploadDocumentType(value);
                 }
@@ -556,7 +551,6 @@ export default function App() {
               <option value="aadhaar_card">Aadhaar Card</option>
               <option value="pan_card">PAN Card</option>
               <option value="financial_document">Financial document</option>
-              <option value="agent_report">Agent report</option>
             </select>
           </label>
           <button type="button" className="primary-button" onClick={() => fileInput.current?.click()}>Add document</button>
@@ -767,18 +761,6 @@ export default function App() {
                   setActiveSection("Document Review");
                 }}
                 onRetry={(document) => void handleRetry(document)}
-              />
-            ) : null}
-            {activeSection === "Case Evidence" ? (
-              <CaseEvidenceSection
-                workspace={workspace}
-                documentNames={fieldDocumentNames}
-                onCitation={openCitation}
-                onReview={(field) => { setReviewError(null); setReviewField(field); }}
-                onSelectDocument={(documentId) => {
-                  setActiveDocumentId(documentId);
-                  setActiveSection("Document Review");
-                }}
               />
             ) : null}
             {activeSection === "Underwriting Assessment" ? (
@@ -1109,8 +1091,8 @@ function CasesHome({
         {!loading && !error ? (
           <DashboardWorkload
             cases={cases}
-            demoCase={demoCase}
-            demoCaseError={demoCaseError}
+            demoCase={null}
+            demoCaseError={null}
             onOpen={onOpen}
             onCreateCase={() => { setFormOpen(true); setFormError(null); }}
             onViewProposal={setProposalCaseId}
@@ -1399,7 +1381,6 @@ const documentBackedAreas: ReadonlySet<string> = new Set<UnderwritingArea>([
   "Financial review",
   "Occupation & lifestyle",
   "TSAR & compliance",
-  "Agent report",
 ]);
 
 /** Fields placed by path, because their ui_section does not say which underwriting area they inform. */
@@ -1457,18 +1438,8 @@ function fieldInUnderwritingArea(field: EvidenceField, area: string): boolean {
       || field.field_path.startsWith("supporting_documents.")
       || areaFieldPaths[area].has(field.field_path);
   }
-  if (area === "Agent report") {
-    return field.field_path.startsWith("agent.") || agentSourcingPaths.has(field.field_path);
-  }
   return false;
 }
-
-/** How the case was sourced, stated on the KYC and proposal forms. Shown with the agent report. */
-const agentSourcingPaths: ReadonlySet<string> = new Set([
-  "identity.referral_source",
-  "identity.referral_details",
-  "proposal.channel",
-]);
 
 /** Every underwriting tab with the fields it shows, for the JSON export. */
 function underwritingAreaFields(workspace: Workspace): Record<string, EvidenceField[]> {
@@ -1967,103 +1938,6 @@ function HitlReviewSection({
         </div>
       )}
       <p className="data-note">Field corrections and decisions use the existing versioned, audited review flow. Additional facts remain source-only and are not independently reviewable.</p>
-    </section>
-  );
-}
-
-function CaseEvidenceSection({
-  workspace,
-  documentNames,
-  onCitation,
-  onReview,
-  onSelectDocument,
-}: {
-  workspace: Workspace;
-  documentNames: Map<string, string>;
-  onCitation: (item: EvidenceField | AdditionalFact) => void;
-  onReview: (field: EvidenceField) => void;
-  onSelectDocument: (documentId: string) => void;
-}) {
-  const groupedFields = new Map<string, EvidenceField[]>();
-  for (const field of workspace.fields) {
-    const group = groupedFields.get(field.field_path) ?? [];
-    group.push(field);
-    groupedFields.set(field.field_path, group);
-  }
-  const conflictStatusByField = new Map<string, "pending" | "resolved">();
-  for (const exception of workspace.case_review.exceptions) {
-    if (exception.kind !== "cross_document_conflict") continue;
-    for (const fieldId of exception.field_ids) {
-      conflictStatusByField.set(fieldId, exception.status === "resolved" ? "resolved" : "pending");
-    }
-  }
-
-  return (
-    <section className="workbench-section case-evidence-section">
-      <div className="section-intro">
-        <div><span className="eyebrow">Cross-document evidence</span><h2>Case Evidence</h2><p>Values remain linked to their source document; no conflicting value is selected as authoritative.</p></div>
-        <span className="tag warning">{workspace.case_review.cross_document_conflicts} conflicts</span>
-      </div>
-      {!groupedFields.size && !workspace.additional_facts.length ? (
-        <div className="section-empty-state">
-          <strong>No extracted case evidence yet</strong>
-          <p>Evidence will be grouped here after documents have completed extraction.</p>
-        </div>
-      ) : null}
-      {[...groupedFields.entries()].map(([fieldPath, fields]) => {
-        const conflictStatuses = fields
-          .map((field) => conflictStatusByField.get(field.id))
-          .filter((status): status is "pending" | "resolved" => status !== undefined);
-        const conflict = conflictStatuses.length > 0;
-        const resolvedConflict = conflict && conflictStatuses.every((status) => status === "resolved");
-        return (
-          <section className="case-evidence-group card-section" key={fieldPath}>
-            <div className="section-heading">
-              <div><span className="eyebrow">{fields[0].ui_group}</span><h3>{fields[0].label}</h3><small>{fieldPath}</small></div>
-              <span className={`tag ${conflict ? resolvedConflict ? "success" : "warning" : "neutral"}`}>
-                {conflict ? resolvedConflict ? "Conflict reviewed · no source selected" : "Conflict · review sources" : `${fields.length} source${fields.length === 1 ? "" : "s"}`}
-              </span>
-            </div>
-            {fields.map((field) => (
-              <article className="case-evidence-value" key={field.id}>
-                <div>
-                  <strong>{formatEvidenceValue(field.candidate_value)}</strong>
-                  <span>{documentNames.get(field.document_id) ?? "Source document"} · {field.unit ?? field.data_type} · {field.review_state.replaceAll("_", " ")}</span>
-                  {formatEvidenceValue(field.effective_value) !== formatEvidenceValue(field.candidate_value) ? (
-                    <small>Reviewed value: {formatEvidenceValue(field.effective_value)}</small>
-                  ) : null}
-                  {field.latest_review?.rationale ? <small>Review rationale: {field.latest_review.rationale}</small> : null}
-                  {field.citations[0] ? <blockquote>{field.citations[0].excerpt}</blockquote> : null}
-                </div>
-                <div className="field-actions">
-                  <button type="button" className="text-button" onClick={() => onSelectDocument(field.document_id)}>Document</button>
-                  {field.citations.length ? <button type="button" className="text-button" onClick={() => onCitation(field)}>Page {field.citations[0].page}</button> : null}
-                  {field.review_state === "pending" ? <button type="button" className="text-button" onClick={() => onReview(field)}>Review</button> : null}
-                </div>
-              </article>
-            ))}
-          </section>
-        );
-      })}
-      {workspace.additional_facts.length ? (
-        <section className="case-evidence-group card-section">
-          <div className="section-heading"><div><span className="eyebrow">Source-only facts</span><h3>Additional extracted facts</h3></div></div>
-          {workspace.additional_facts.map((fact) => (
-            <article className="case-evidence-value" key={fact.id}>
-              <div>
-                <strong>{fact.name}: {formatEvidenceValue(fact.value)}</strong>
-                <span>{documentNames.get(fact.document_id) ?? "Source document"} · {fact.category} · {fact.extraction_status}</span>
-                {fact.citations[0] ? <blockquote>{fact.citations[0].excerpt}</blockquote> : null}
-              </div>
-              <div className="field-actions">
-                <button type="button" className="text-button" onClick={() => onSelectDocument(fact.document_id)}>Document</button>
-                {fact.citations.length ? <button type="button" className="text-button" onClick={() => onCitation(fact)}>Page {fact.citations[0].page}</button> : null}
-              </div>
-            </article>
-          ))}
-        </section>
-      ) : null}
-      <p className="data-note">Conflicts are identified only for matching canonical field paths, compatible data types, and exactly matching units. Human review is required; the system does not choose a source of truth.</p>
     </section>
   );
 }

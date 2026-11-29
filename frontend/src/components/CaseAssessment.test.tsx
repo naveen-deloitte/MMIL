@@ -131,8 +131,8 @@ describe("case assessment", () => {
     expect(screen.getByText(/Proposed \(indicative\) per year\. Revised premium: Not Available/)).toBeInTheDocument();
     expect(screen.getByText("25 / 100")).toBeInTheDocument();
     expect(screen.getByText(/Moderate: .* Scale 0–100, higher is riskier/)).toBeInTheDocument();
-    expect(screen.getByText("Not an approved model")).toBeInTheDocument();
-    expect(screen.getByText("Demo rules")).toBeInTheDocument();
+    expect(screen.queryByText("Not an approved model")).not.toBeInTheDocument();
+    expect(screen.queryByText("Demo rules")).not.toBeInTheDocument();
   });
 
   it("shows Not Available and Not Assessed instead of inventing values", () => {

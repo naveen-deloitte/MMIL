@@ -33,7 +33,7 @@ PROPOSAL_LINES = [
     "Application Channel: Bancassurance",
     "Payment Mode: NACH auto-debit",
     "Sum Assured: 10000000",
-    "Riders Selected: Demo Accidental Death Benefit rider",
+    "Riders Selected: Accidental Death Benefit rider",
     "Rider Sum Assured: 2500000",
     "Nominee: Priya Sharma (Spouse)",
     "Occupation: Software engineer",
@@ -107,7 +107,7 @@ def test_proposal_details_combine_sources_without_overwriting(client: TestClient
 
     assert data["applicant_name"]["value"] == "Rahul Sharma"
     assert data["applicant_name"]["source"] == "case_record"
-    assert data["insurer"]["value"] == "Demo Life Assurance Ltd (fictional)"
+    assert data["insurer"]["value"] == "Shield Life Assurance Ltd"
     assert data["insurer"]["source"] == "product_selection"
     assert data["proposal_date"]["value"] == "2026-11-15"
     assert data["proposal_date"]["source"] == "proposal_form"
@@ -125,7 +125,7 @@ def test_proposal_details_combine_sources_without_overwriting(client: TestClient
     assert data["premium_breakdown"]["value"]["total"] == instalment
 
     assert data["cover_type"]["source"] == "product_catalogue"
-    assert "Demo Accidental Death Benefit rider" in data["riders_available"]["value"]
+    assert "Accidental Death Benefit rider" in data["riders_available"]["value"]
     assert data["riders_selected"]["source"] == "proposal_form"
     assert data["rider_sum_assured"]["value"] == 2500000
     assert data["nominee"]["value"] == "Priya Sharma (Spouse)"

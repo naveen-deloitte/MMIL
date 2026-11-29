@@ -337,7 +337,7 @@ def build_proposal_view(
             if risk.get("status") == "assessed" else None,
             "ai_assessment",
             note=risk.get("reason") if risk.get("status") != "assessed" else
-            ("Not an approved model." if not (risk.get("model") or {}).get("approved") else None),
+            None,
         ),
         _item("revised_premium", "Revised premium", revised.get("amount"), "ai_assessment",
               kind="money", currency=currency,

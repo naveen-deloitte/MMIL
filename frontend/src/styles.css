@@ -858,7 +858,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .queue-status-tabs button.active { border-bottom-color: var(--info); }
 .queue-status-tabs button > span { min-width: 20px; padding: 2px 6px; border-radius: 10px; color: var(--gray-7); background: var(--gray-2); font-size: 11px; text-align: center; }
 .queue-status-tabs button.active > span { color: var(--info); background: var(--info-light); }
-.queue-filter-toolbar { margin-bottom: 9px; display: flex; align-items: center; gap: 9px; }
+.queue-tabs-row { margin: 0 0 12px; display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid var(--gray-3); }
+.queue-tabs-row .queue-status-tabs { margin: 0; flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.queue-filter-toolbar { padding-bottom: 5px; display: flex; align-items: center; gap: 9px; flex: none; }
 .queue-filter-toggle { min-height: 38px; padding: 7px 11px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
 .queue-filter-toggle > span:first-child { font-size: 14px; }
 .active-filter-count { min-width: 18px; padding: 1px 5px; border-radius: 10px; color: var(--gray-7); background: var(--gray-2); text-align: center; }
@@ -955,7 +957,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-welcome-actions { gap: 8px; }
   .dashboard-welcome-actions small { width: 100%; margin: 0 0 2px; }
   .dashboard-welcome-actions .primary-button, .dashboard-welcome-actions .secondary-button { flex: 1; }
-  .queue-filter-toolbar { flex-wrap: wrap; }
+  .queue-tabs-row { flex-wrap: wrap; }
+  .queue-filter-toolbar { width: 100%; flex-wrap: wrap; padding: 6px 0; }
   .queue-page-size { margin-left: auto; }
   .queue-pagination { justify-content: center; flex-wrap: wrap; }
 }
@@ -1361,7 +1364,7 @@ select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: 0.6;
 .financial-table td.financial-gap { color: #a4262c; font-weight: 700; }
 
 /* Resolved-by badge: tells AI-resolved cases apart from underwriter-resolved ones. */
-.resolver-badge { margin-top: 4px; padding: 2px 8px; display: table; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.resolver-badge { margin-top: 6px; padding: 3px 10px; display: table; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 .resolver-badge.ai { color: #5b2a86; background: #f1e8fb; }
 .resolver-badge.human { color: #1e6b37; background: #e3f4e8; }
 .open-case-button:disabled { opacity: 0.5; cursor: not-allowed; }

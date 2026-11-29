@@ -53,7 +53,11 @@ class OpenAICompatibleProvider:
             endpoint = endpoint.copy_with(path=f"{endpoint.path.rstrip('/')}/chat/completions")
         self.endpoint = str(endpoint)
         self.model_version = settings.model_id
-        self.api_key = settings.model_api_key.get_secret_value()
+        # Keys pasted into secret stores often carry a trailing space or newline, which is not a
+        # legal HTTP header value and makes every request fail before it is sent.
+        self.api_key = settings.model_api_key.get_secret_value().strip()
+        if not self.api_key:
+            raise ProcessingError("provider_not_configured", retryable=False)
         self.request_headers = {"Authorization": f"Bearer {self.api_key}"}
         self.include_model_in_payload = True
         self.timeout = httpx.Timeout(300.0, connect=10.0)

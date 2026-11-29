@@ -330,7 +330,7 @@ describe("focused workbench", () => {
     expect(within(card).getByText("Insurer One")).toBeInTheDocument();
     expect(within(card).getByText("20 years")).toBeInTheDocument();
     expect(within(card).getAllByText("Not Available").length).toBeGreaterThan(0);
-    expect(within(card).getByText(/not an official insurer quote/i)).toBeInTheDocument();
+    expect(within(card).queryByText(/not an official insurer quote/i)).not.toBeInTheDocument();
     await user.selectOptions(within(card).getByLabelText("Sum assured"), "2000000");
     await user.type(within(card).getByLabelText("Applicant age"), "30");
     expect(await within(card).findByText("₹2,360.00")).toBeInTheDocument();
@@ -993,7 +993,7 @@ describe("focused workbench", () => {
     expect(screen.queryByRole("button", { name: "SLA watch" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Search underwriting cases" })).not.toBeInTheDocument();
 
-    for (const section of ["Document Review", "HITL Review", "Case Evidence", "Underwriting Assessment"]) {
+    for (const section of ["Document Review", "HITL Review", "Underwriting Assessment"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${section}$`) })).toBeInTheDocument();
     }
 
@@ -1203,49 +1203,4 @@ describe("focused workbench", () => {
     );
   });
 
-  it("groups case evidence and explicitly marks backend-reported conflicts", async () => {
-    const conflictingWorkspace: Workspace = {
-      ...workspace,
-      documents: [
-        workspace.documents[0],
-        { ...workspace.documents[0], id: "doc-2", filename: "second-report.pdf" },
-      ],
-      fields: [
-        workspace.fields[0],
-        {
-          ...workspace.fields[0],
-          id: "field-tobacco-2",
-          document_id: "doc-2",
-          candidate_value: "No",
-          effective_value: "No",
-          latest_review: null,
-        },
-      ],
-      case_review: {
-        ...workspace.case_review,
-        open_flags: 2,
-        cross_document_conflicts: 1,
-        exceptions: [{
-          id: "conflict:lifestyle.tobacco",
-          kind: "cross_document_conflict",
-          category: "Cross-document conflict",
-          title: "Tobacco differs across documents",
-          status: "pending",
-          severity: "warning",
-          field_ids: ["field-tobacco", "field-tobacco-2"],
-          document_ids: ["doc-1", "doc-2"],
-          message: "The source values differ.",
-        }],
-      },
-    };
-    stubWorkspaceFetch(conflictingWorkspace);
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(await screen.findByRole("button", { name: "Case Evidence" }));
-    expect(screen.getByText("Conflict · review sources")).toBeInTheDocument();
-    expect(screen.getByText("Tobacco differs across documents")).toBeInTheDocument();
-    expect(screen.getByText("second-report.pdf · text · pending")).toBeInTheDocument();
-    expect(screen.getByText(/does not choose a source of truth/i)).toBeInTheDocument();
-  });
 });

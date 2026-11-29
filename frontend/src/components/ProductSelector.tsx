@@ -201,12 +201,6 @@ export function ProductSelector({ onChange, onCatalogueLoaded }: ProductSelector
           )}
         </ul>
       ) : null}
-      {catalogue.demo_catalogue ? (
-        <p className="product-demo-note">
-          Demo product catalogue. Products, insurers and rates are fictional. Replace it with the
-          insurer's approved catalogue before real use.
-        </p>
-      ) : null}
       {detailLoading ? <p className="data-note" role="status">Loading product details…</p> : null}
       {detailError ? <div className="form-error" role="alert">{detailError}</div> : null}
       {detail ? <ProductDetailsCard key={detail.product_id} product={detail} onChange={onChange} /> : null}
@@ -276,7 +270,6 @@ function ProductDetailsCard({
     <section className="product-details-card" aria-label="Product details">
       <div className="product-details-heading">
         <h3>Product details</h3>
-        <span className="muted">From catalogue {product.catalogue.catalogue_id} v{product.catalogue.catalogue_version}</span>
       </div>
       {product.description ? <p className="product-description">{product.description}</p> : null}
       <dl className="product-details-grid">
@@ -345,7 +338,6 @@ function ProductDetailsCard({
       <div className="product-premium">
         <div className="product-premium-heading">
           <h4>Premium amount</h4>
-          <span className="identity-badge premium-indicative-badge">Indicative · not an official insurer quote</span>
         </div>
         {!product.pricing_available ? (
           <p><strong>{NOT_AVAILABLE}</strong> <span className="muted">No pricing rules are configured for this product. An insurer quote is required.</span></p>
@@ -572,7 +564,6 @@ function QuoteResultView({
         </small>
       ) : null}
       {quote.basis_note ? <small className="muted">Basis: {quote.basis_note}</small> : null}
-      <small className="product-quote-disclaimer">{quote.disclaimer}</small>
     </div>
   );
 }

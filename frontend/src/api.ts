@@ -136,8 +136,7 @@ export async function uploadDocument(
     | "aadhaar_card"
     | "pan_card"
     | "financial_document"
-    | "proposal_form"
-    | "agent_report" = "medical_report",
+    | "proposal_form" = "medical_report",
 ): Promise<DocumentSummary> {
   const form = new FormData();
   form.append("file", file);

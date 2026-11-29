@@ -17,7 +17,6 @@ type DemoStage =
   | "Case Overview"
   | "Document Review"
   | "HITL Review"
-  | "Case Evidence"
   | "Underwriting Assessment"
   | "Underwriting Variance Review";
 
@@ -25,7 +24,6 @@ const demoStages: DemoStage[] = [
   "Case Overview",
   "Document Review",
   "HITL Review",
-  "Case Evidence",
   "Underwriting Assessment",
   "Underwriting Variance Review",
 ];
@@ -220,7 +218,6 @@ export function DemoCaseWorkspace({
             <p className="demo-disclaimer">These are simulated demo states, not results from document processing.</p>
           </section>
         ) : null}
-        {stage === "Case Evidence" ? <DemoEvidence /> : null}
         {stage === "Underwriting Assessment" ? <DemoAssessment /> : null}
         {stage === "Underwriting Variance Review" ? (
           <VarianceReviewPanel
@@ -255,29 +252,6 @@ function DemoOverview({
         <div className="demo-status-row"><span className="tag success">DEMO · Documents processed</span><span className="tag success">DEMO · 0 HITL flags</span><span className="tag warning">DEMO · Variance decision pending</span></div>
         <p className="demo-disclaimer">The demo does not approve, decline, or price an actual insurance application.</p>
       </section>
-    </section>
-  );
-}
-
-function DemoEvidence() {
-  const rows = [
-    ["Applicant", "Ananya Sharma", "DEMO application form"],
-    ["Product", "Individual Life Insurance", "DEMO application form"],
-    ["Applied sum assured", "₹50,00,000", "DEMO application form"],
-    ["Applied premium", "₹50,000", "DEMO application form"],
-  ];
-  return (
-    <section className="demo-stage-content">
-      <StageHeading title="Case Evidence" subtitle="Simulated consolidated application values with demo-only source references." />
-      <div className="queue-table-scroll">
-        <table className="demo-evidence-table">
-          <thead><tr><th>Evidence item</th><th>Value</th><th>Source</th></tr></thead>
-          <tbody>{rows.map(([label, value, source]) => (
-            <tr key={label}><th scope="row">{label}</th><td>{value}</td><td><span className="demo-label-small">DEMO</span> {source}</td></tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <p className="demo-disclaimer">No medical values or cross-document findings are fabricated for this presentation.</p>
     </section>
   );
 }

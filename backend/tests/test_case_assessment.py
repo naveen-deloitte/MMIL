@@ -96,7 +96,7 @@ def test_new_case_records_proposed_terms_before_evidence(client: TestClient) -> 
     assert proposed["sum_assured"] == 10000000
     assert proposed["premium"] == case["policy_details"]["indicative_quote"]["amount"]
     assert proposed["premium_status"] == "indicative"
-    assert proposed["insurer"] == "Demo Life Assurance Ltd (fictional)"
+    assert proposed["insurer"] == "Shield Life Assurance Ltd"
     assert result["recommendation"]["code"] == "insufficient_evidence"
     assert result["recommendation"]["automatic_decision"] is False
     assert result["revised_premium"]["status"] == "not_available"

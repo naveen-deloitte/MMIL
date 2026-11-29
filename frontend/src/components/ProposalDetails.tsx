@@ -152,7 +152,6 @@ export function ProposalDetails({
               );
             })}
           </div>
-          {view.catalogue.is_demo ? <p className="proposal-footnote">Demo catalogue: benefits, riders and rates are fictional.</p> : null}
         </>
       ) : null}
     </section>
@@ -203,7 +202,9 @@ function ProposalRow({ item, onCitation }: { item: ProposalItem; onCitation: (c:
     <div className="proposal-row">
       <dt>{item.label}</dt>
       <dd>
-        <span className={missing ? "not-available" : "proposal-value"}>{formatProposalValue(item)}</span>
+        {missing && item.evidence.length ? null : (
+          <span className={missing ? "not-available" : "proposal-value"}>{formatProposalValue(item)}</span>
+        )}
         <SourceChip source={item.source} verified={item.verified} />
         <Citations citations={item.citations} onCitation={onCitation} />
         {item.note ? <small className="proposal-note">{item.note}</small> : null}

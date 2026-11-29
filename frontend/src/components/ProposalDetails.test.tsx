@@ -89,7 +89,7 @@ describe("proposal details", () => {
     expect(onCitation).toHaveBeenCalledWith(expect.objectContaining({ page: 2, document_id: "doc-p" }));
     await userEvent.click(screen.getByRole("button", { name: "View proposal document" }));
     expect(onOpenProposal).toHaveBeenCalled();
-    expect(screen.getByText(/Demo product catalogue/)).toBeInTheDocument();
+    expect(screen.queryByText(/Demo catalogue/)).not.toBeInTheDocument();
   });
 
   it("formats values without inventing data", () => {
