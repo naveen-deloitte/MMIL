@@ -1354,3 +1354,9 @@ select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: 0.6;
 .financial-summary-card > strong { color: var(--gray-10); font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .financial-summary-card.missing > strong { color: var(--gray-5); font-size: 14px; font-weight: 500; }
 .financial-missing { margin: 0; color: var(--gray-7); font-size: 12px; }
+
+/* Resolved-by badge: tells AI-resolved cases apart from underwriter-resolved ones. */
+.resolver-badge { margin-top: 4px; padding: 2px 8px; display: table; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.resolver-badge.ai { color: #5b2a86; background: #f1e8fb; }
+.resolver-badge.human { color: #1e6b37; background: #e3f4e8; }
+.open-case-button:disabled { opacity: 0.5; cursor: not-allowed; }

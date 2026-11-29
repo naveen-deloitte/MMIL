@@ -43,6 +43,7 @@ interface QueueRow {
   case: OptionalCaseMetadata;
   lastActivityAt: string | null;
   isDemo: boolean;
+  isSample?: boolean;
 }
 
 const KPI_STATUSES: Array<{
@@ -135,6 +136,28 @@ function optionalMetadata(item: CaseSummary): OptionalCaseMetadata {
   return item;
 }
 
+/** Illustrative row so underwriters can see how AI-resolved cases look next to their own. */
+const SAMPLE_AI_RESOLVED_CASE: CaseSummary = {
+  id: "sample-ai-resolved",
+  external_case_id: "uw-sample-ai",
+  applicant_display_name: "Sample Applicant",
+  proposal_number: "p-sample-ai",
+  product_name: "Demo Health Secure",
+  workflow_stage: "resolved",
+  sla_label: "Not set",
+  final_decision: "approved",
+  decision_date: "2026-11-27T10:00:00Z",
+  resolved_at: "2026-11-27T10:00:00Z",
+  underwriter_subject: null,
+  decision_rationale: "All checks passed and no variances were found, so the case was auto-approved.",
+  resolved_by: "ai",
+};
+
+function resolvedBy(item: OptionalCaseMetadata): "ai" | "human" {
+  if (item.resolved_by) return item.resolved_by;
+  return "human";
+}
+
 export function DashboardWorkload({
   cases,
   demoCase,
@@ -153,6 +176,7 @@ export function DashboardWorkload({
       ...(demoCase
         ? [{ case: optionalMetadata(demoCase), lastActivityAt: null, isDemo: true }]
         : []),
+      { case: optionalMetadata(SAMPLE_AI_RESOLVED_CASE), lastActivityAt: null, isDemo: false, isSample: true },
     ],
     [cases, demoCase],
   );
@@ -173,7 +197,7 @@ export function DashboardWorkload({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
-  const realCases = useMemo(() => queueCases.filter((row) => !row.isDemo), [queueCases]);
+  const realCases = useMemo(() => queueCases.filter((row) => !row.isDemo && !row.isSample), [queueCases]);
   const products = useMemo(
     () => [...new Set(queueCases.map(({ case: item }) => item.product_name).filter(Boolean))].sort(compareText),
     [queueCases],
@@ -202,9 +226,9 @@ export function DashboardWorkload({
 
   const filteredCases = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    const filtered = queueCases.filter(({ case: item, lastActivityAt, isDemo }) => {
+    const filtered = queueCases.filter(({ case: item, isDemo, isSample }) => {
       const currentStatus = statusForStage(item.workflow_stage);
-      if (excludeDemoForStatus && isDemo) return false;
+      if (excludeDemoForStatus && (isDemo || isSample)) return false;
       if (status !== "all" && (excludeDemoForStatus
         ? kpiStatusForStage(item.workflow_stage) !== status
         : currentStatus !== status)) return false;
@@ -426,12 +450,13 @@ export function DashboardWorkload({
                 </tr>
               </thead>
               <tbody>
-                {pageCases.map(({ case: item, isDemo }) => {
+                {pageCases.map(({ case: item, isDemo, isSample }) => {
                   const currentStatus = statusForStage(item.workflow_stage);
                   const resolved = currentStatus === "resolved";
+                  const resolver = resolved ? resolvedBy(item) : null;
                   return (
                     <tr key={item.id} className={isDemo ? "demo-queue-row" : undefined}>
-                      <td data-label="Case ID"><span className="case-id-cell">{item.external_case_id}</span>{isDemo ? <span className="queue-demo-badge">Demo · simulated</span> : null}</td>
+                      <td data-label="Case ID"><span className="case-id-cell">{item.external_case_id}</span>{isDemo ? <span className="queue-demo-badge">Demo · simulated</span> : null}{isSample ? <span className="queue-demo-badge">Sample</span> : null}</td>
                       <td data-label="Applicant Name"><strong className="applicant-name">{item.applicant_display_name}</strong></td>
                       <td data-label="Product Type">{item.product_name}</td>
                       <td data-label="Assigned Date">{dateValue(item.assigned_at)}</td>
@@ -439,6 +464,9 @@ export function DashboardWorkload({
                         <span className={`stage-indicator ${currentStatus === "resolved" ? "complete" : currentStatus === "awaiting_information" ? "waiting" : currentStatus === "under_review" || currentStatus === "pending" ? "attention" : "neutral"}`}>
                           <span aria-hidden="true" />{labelForStatus(currentStatus)}
                         </span>
+                        {resolver ? (
+                          <span className={`resolver-badge ${resolver}`}>{resolver === "ai" ? "Resolved by AI" : "Resolved by underwriter"}</span>
+                        ) : null}
                       </td>
                       <td data-label="SLA / Due Date"><span className="sla-label-cell">{item.sla_label && item.sla_label.toLocaleLowerCase() !== "not set" ? item.sla_label : "Not provided"}</span></td>
                       <td data-label="Action">
@@ -447,11 +475,13 @@ export function DashboardWorkload({
                             type="button"
                             className="open-case-button"
                             aria-label={`${resolved ? "View resolved case" : currentStatus === "under_review" ? "Continue review" : "View case"} ${item.external_case_id}`}
+                            disabled={isSample}
+                            title={isSample ? "Sample row for illustration only" : undefined}
                             onClick={() => onOpen(item.external_case_id)}
                           >
                             {resolved ? "View case" : currentStatus === "under_review" ? "Continue review" : "View case"}
                           </button>
-                          {!isDemo && onViewProposal ? (
+                          {!isDemo && !isSample && onViewProposal ? (
                             <button
                               type="button"
                               className="view-proposal-button"
@@ -472,7 +502,7 @@ export function DashboardWorkload({
                             <dl>
                               <dt>Final decision</dt><dd>{formatDecision(item.final_decision)}</dd>
                               <dt>Decision date</dt><dd>{dateValue(item.decision_date ?? item.resolved_at)}</dd>
-                              <dt>Underwriter</dt><dd>{item.underwriter_subject ?? "Not provided"}</dd>
+                              <dt>Resolved by</dt><dd>{resolver === "ai" ? "AI (automated decision)" : item.underwriter_subject ?? "Underwriter"}</dd>
                               {item.decision_rationale ? <><dt>Rationale</dt><dd>{item.decision_rationale}</dd></> : null}
                             </dl>
                           </details>

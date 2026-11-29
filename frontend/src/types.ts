@@ -30,6 +30,8 @@ export interface CaseSummary {
   decision_date?: string | null;
   underwriter_subject?: string | null;
   decision_rationale?: string | null;
+  /** Who made the final decision. When absent, a recorded underwriter means "human". */
+  resolved_by?: "ai" | "human" | null;
   is_demo?: boolean;
   product_id?: string | null;
   policy_details?: Record<string, unknown> | null;
