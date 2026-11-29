@@ -1,9 +1,9 @@
 {
   "document_type": "financial_document",
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "display_name": "Financial document",
   "classification": {
-    "hints": ["income tax return", "salary slip", "form 16", "bank statement", "existing insurance"],
+    "hints": ["income tax return", "salary slip", "form 16", "bank statement", "existing insurance", "financial underwriting"],
     "minimum_confidence": 0.8,
     "separation_margin": 0.1,
     "on_uncertain": "require_type_selection"
@@ -14,7 +14,7 @@
   },
   "extraction": {
     "strategy": "deterministic_only",
-    "prompt_version": "financial-document-local-1.0.0",
+    "prompt_version": "financial-document-local-1.1.0",
     "capture_additional_facts": false
   },
   "additional_facts": {
@@ -27,13 +27,13 @@
     {
       "path": "financial.document_kind",
       "label": "Financial document kind",
-      "description": "Kind of financial evidence as titled in the document.",
+      "description": "Kind of financial evidence as titled in the document. Matched only as a title line, not inside tables.",
       "data_type": "text",
       "ui_section": "bank_details",
-      "ui_group": "Financial evidence",
+      "ui_group": "Document",
       "normalizers": ["trim", "collapse_whitespace"],
       "patterns": [
-        {"regex": "(?i)(?P<value>Income Tax Return|ITR-V|Form 16|Salary Slip|Pay Slip|Bank Statement|Existing Insurance Declaration)"}
+        {"regex": "(?im)^[^\\S\\n]*(?P<value>Financial\\s+Underwriting\\s*(?:&|and)\\s*Income\\s+Evidence(?:\\s+Report)?|Income Tax Return|ITR-V|Form 16|Salary Slip|Pay Slip|Bank Statement|Existing Insurance Declaration)(?:[^\\S\\n]+(?:for|of)\\b[^\\n]*)?[^\\S\\n]*$"}
       ]
     },
     {
@@ -42,21 +42,35 @@
       "description": "Assessment or financial year the income relates to, as stated.",
       "data_type": "text",
       "ui_section": "bank_details",
-      "ui_group": "Financial evidence",
+      "ui_group": "Document",
       "patterns": [
-        {"regex": "(?im)^\\s*(?:Assessment|Financial)\\s+Year\\s*[:\\-]\\s*(?P<value>\\d{4}\\s*-\\s*\\d{2,4})\\s*$"}
+        {"regex": "(?im)^\\s*(?:Assessment|Financial)\\s+Year\\s*[:\\-]\\s*(?P<value>\\d{4}\\s*-\\s*\\d{2,4})\\s*$"},
+        {"regex": "(?i)\\bFY[^\\S\\n]*(?P<value>\\d{4}[^\\S\\n]*-[^\\S\\n]*\\d{2,4})\\b"}
       ]
     },
     {
-      "path": "financial.annual_income",
-      "label": "Annual income",
-      "description": "Gross or total annual income stated in the document. Never inferred from monthly amounts.",
-      "data_type": "decimal",
-      "unit": "INR",
+      "path": "financial.review_status",
+      "label": "Financial review status",
+      "description": "Review status stated by the report itself. It is not a system decision.",
+      "data_type": "text",
       "ui_section": "bank_details",
-      "ui_group": "Income",
+      "ui_group": "Document",
+      "normalizers": ["trim", "collapse_whitespace"],
       "patterns": [
-        {"regex": "(?im)^\\s*(?:Gross\\s+|Total\\s+)?(?:Annual\\s+Income|Gross\\s+Total\\s+Income|Total\\s+Income)\\s*[:\\-]\\s*(?:INR|Rs\\.?|\u20b9)?\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*$"}
+        {"regex": "(?i)Financial\\s+review\\s+status\\s*[:\\-]\\s*(?P<value>[A-Za-z][A-Za-z ]{2,60}[A-Za-z])"}
+      ]
+    },
+    {
+      "path": "financial.occupation",
+      "label": "Occupation",
+      "description": "Occupation of the applicant as stated in the financial document.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Applicant financial profile",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Occupation[^\\S\\n]*[:\\-][^\\S\\n]*(?P<value>[^\\r\\n]{2,120}?)[^\\S\\n]*$"},
+        {"regex": "(?im)^[^\\S\\n]*Occupation[^\\S\\n]*\\n[^\\S\\n]*(?P<value>[^\\r\\n]{2,120}?)[^\\S\\n]*$"}
       ]
     },
     {
@@ -65,9 +79,136 @@
       "description": "Employer name as stated.",
       "data_type": "text",
       "ui_section": "bank_details",
-      "ui_group": "Income",
+      "ui_group": "Applicant financial profile",
+      "normalizers": ["trim", "collapse_whitespace"],
       "patterns": [
-        {"regex": "(?im)^\\s*(?:Employer|Employer Name|Company)\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,120}?)\\s*$"}
+        {"regex": "(?im)^\\s*(?:Employer|Employer Name|Company)\\s*[:\\-]\\s*(?P<value>[^\\r\\n]{2,120}?)\\s*$"},
+        {"regex": "(?im)^[^\\S\\n]*(?:Employer|Employer Name)[^\\S\\n]*\\n[^\\S\\n]*(?P<value>[^\\r\\n]{2,120}?)[^\\S\\n]*$"}
+      ]
+    },
+    {
+      "path": "financial.employment_type",
+      "label": "Employment type",
+      "description": "Employment type, for example full-time or self-employed, as stated.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Applicant financial profile",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Employment(?:\\s+type)?[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?P<value>Full-time|Full time|Part-time|Part time|Self-employed|Self employed|Contract|Salaried|Business)\\b"}
+      ]
+    },
+    {
+      "path": "financial.employed_since",
+      "label": "Employed since (year)",
+      "description": "Year the current employment started, as stated.",
+      "data_type": "integer",
+      "ui_section": "bank_details",
+      "ui_group": "Applicant financial profile",
+      "patterns": [
+        {"regex": "(?i)employed\\s+since\\s+(?P<value>(?:19|20)\\d{2})\\b"}
+      ]
+    },
+    {
+      "path": "financial.annual_income",
+      "label": "Annual income (evidenced)",
+      "description": "Gross or total annual income shown by tax or income evidence (for example the ITR). Never inferred from monthly amounts.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?im)^\\s*(?:Gross\\s+|Total\\s+)?(?:Annual\\s+Income|Gross\\s+Total\\s+Income|Total\\s+Income)\\s*[:\\-]\\s*(?:INR|Rs\\.?|\u20b9)?\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*$"},
+        {"regex": "(?im)^[^\\S\\n]*ITR\\s+income[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"},
+        {"regex": "(?i)Gross\\s+total\\s+income\\s+(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.declared_income",
+      "label": "Annual income (declared on proposal)",
+      "description": "Annual income the applicant declared on the proposal, as restated in the financial document.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Proposal\\s+declared\\s+income[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"},
+        {"regex": "(?im)^[^\\S\\n]*Declared\\s+(?:annual\\s+)?income[^\\S\\n]*[:\\-][^\\S\\n]*(?:INR|Rs\\.?|\u20b9)?[^\\S\\n]*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.employer_compensation",
+      "label": "Employer fixed compensation (annual)",
+      "description": "Annual fixed compensation confirmed by the employer, as stated.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Employer\\s+fixed\\s+compensation[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"},
+        {"regex": "(?i)Annual\\s+fixed\\s+compensation\\s*[:\\-]?\\s*(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.gross_monthly_salary",
+      "label": "Gross monthly salary",
+      "description": "Gross monthly salary from salary slips, as stated.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?i)\\bGross\\s+(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*/\\s*month"},
+        {"regex": "(?im)^[^\\S\\n]*Gross\\s+(?:monthly\\s+)?salary[^\\S\\n]*[:\\-][^\\S\\n]*(?:INR|Rs\\.?|\u20b9)?[^\\S\\n]*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.monthly_salary_credit",
+      "label": "Average monthly salary credit (bank)",
+      "description": "Average monthly net salary credited to the bank account, as stated.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Monthly\\s+net\\s+salary\\s+credit[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"},
+        {"regex": "(?i)salary\\s+credits\\s+average\\s+(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.annualised_net_credits",
+      "label": "Annualised net salary credits",
+      "description": "Net salary credits annualised in the document, as stated.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income evidence",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Annuali[sz]ed\\s+net\\s+salary\\s+credits[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.income_difference",
+      "label": "Declared vs evidenced income difference",
+      "description": "Difference between declared and evidenced income, as stated in the reconciliation.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Income reconciliation",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Difference[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.income_difference_pct",
+      "label": "Declared income above evidence",
+      "description": "How much higher the declared income is than the evidence, as a percentage stated in the document.",
+      "data_type": "decimal",
+      "unit": "%",
+      "ui_section": "bank_details",
+      "ui_group": "Income reconciliation",
+      "patterns": [
+        {"regex": "(?i)Declared\\s+amount\\s+is\\s+(?P<value>\\d+(?:\\.\\d+)?)\\s*%\\s+higher"}
       ]
     },
     {
@@ -77,9 +218,10 @@
       "data_type": "decimal",
       "unit": "INR",
       "ui_section": "bank_details",
-      "ui_group": "Existing insurance",
+      "ui_group": "Existing insurance & liabilities",
       "patterns": [
-        {"regex": "(?im)^\\s*(?:Total\\s+)?Existing\\s+(?:Life\\s+)?(?:Insurance\\s+)?(?:Cover|Sum\\s+Assured)\\s*[:\\-]\\s*(?:INR|Rs\\.?|\u20b9)?\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*$"}
+        {"regex": "(?im)^\\s*(?:Total\\s+)?Existing\\s+(?:Life\\s+)?(?:Insurance\\s+)?(?:Cover|Sum\\s+Assured)\\s*[:\\-]\\s*(?:INR|Rs\\.?|\u20b9)?\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)\\s*$"},
+        {"regex": "(?im)^[^\\S\\n]*Existing\\s+(?:life\\s+)?(?:insurance\\s+)?cover[^\\S\\n]*\\n[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
       ]
     },
     {
@@ -88,10 +230,130 @@
       "description": "Number of existing in-force life policies, as declared.",
       "data_type": "integer",
       "ui_section": "bank_details",
-      "ui_group": "Existing insurance",
+      "ui_group": "Existing insurance & liabilities",
       "patterns": [
         {"regex": "(?im)^\\s*(?:Number\\s+of\\s+)?Existing\\s+(?:In-?force\\s+)?Policies\\s*[:\\-]\\s*(?P<value>\\d{1,3})\\s*$"}
       ]
+    },
+    {
+      "path": "financial.proposed_cover",
+      "label": "Proposed new cover",
+      "description": "Sum assured of the new proposal, as restated in the financial document.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Existing insurance & liabilities",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Proposed\\s+(?:new\\s+)?cover[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.combined_cover",
+      "label": "Combined cover (existing + proposed)",
+      "description": "Existing plus proposed cover, as stated in the document.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Existing insurance & liabilities",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*(?:Potential\\s+)?(?:combined|total)\\s+cover[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.monthly_emi",
+      "label": "Monthly loan EMI",
+      "description": "Total monthly loan instalments, as declared.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Existing insurance & liabilities",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Monthly\\s+(?:loan\\s+)?EMIs?[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.loan_outstanding",
+      "label": "Loan outstanding",
+      "description": "Outstanding loan principal, as declared.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Existing insurance & liabilities",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*(?:Personal\\s+|Home\\s+|Total\\s+)?loans?\\s+outstanding[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.proposed_annual_premium",
+      "label": "Proposed annual premium",
+      "description": "Annual premium of the proposal, as restated in the financial document.",
+      "data_type": "decimal",
+      "unit": "INR",
+      "ui_section": "bank_details",
+      "ui_group": "Premium & affordability",
+      "patterns": [
+        {"regex": "(?im)^[^\\S\\n]*Proposed\\s+annual\\s+premium[^\\S\\n]*(?:[:\\-]|\\n)[^\\S\\n]*(?:Approx\\.?\\s+)?(?:INR|Rs\\.?|\u20b9)\\s*(?P<value>\\d[\\d,]*(?:\\.\\d+)?)"}
+      ]
+    },
+    {
+      "path": "financial.flag_fin_001",
+      "label": "Flag FIN-001",
+      "description": "Financial underwriting flag FIN-001: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-001[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
+    },
+    {
+      "path": "financial.flag_fin_002",
+      "label": "Flag FIN-002",
+      "description": "Financial underwriting flag FIN-002: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-002[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
+    },
+    {
+      "path": "financial.flag_fin_003",
+      "label": "Flag FIN-003",
+      "description": "Financial underwriting flag FIN-003: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-003[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
+    },
+    {
+      "path": "financial.flag_fin_004",
+      "label": "Flag FIN-004",
+      "description": "Financial underwriting flag FIN-004: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-004[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
+    },
+    {
+      "path": "financial.flag_fin_005",
+      "label": "Flag FIN-005",
+      "description": "Financial underwriting flag FIN-005: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-005[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
+    },
+    {
+      "path": "financial.flag_fin_006",
+      "label": "Flag FIN-006",
+      "description": "Financial underwriting flag FIN-006: finding and required review, as written.",
+      "data_type": "text",
+      "ui_section": "bank_details",
+      "ui_group": "Financial underwriting flags",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "patterns": [{"regex": "(?m)^[^\\S\\n]*FIN-006[^\\S\\n]*\\n(?P<value>[^\\S\\n]*[^\\s][^\\n]{2,300}\\n[^\\S\\n]*[^\\s][^\\n]{2,300})"}]
     }
   ]
 }

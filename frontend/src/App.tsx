@@ -48,6 +48,9 @@ import {
   selectDocument,
   type SourceSelection,
 } from "./sourceState";
+import { formatValue } from "./format";
+import { buildCaseExport, caseExportFilename, saveJson } from "./caseExport";
+import { FraudReviewPanel, ReinsurancePanel } from "./components/UnderwritingSignals";
 import type {
   AdditionalFact,
   AuditEvent,
@@ -77,10 +80,11 @@ type UploadDocumentType =
   | "kyc_individual"
   | "aadhaar_card"
   | "pan_card"
-  | "financial_document";
+  | "financial_document"
+  | "agent_report";
 const identityDocumentTypes = new Set(["aadhaar_card", "pan_card"]);
 // Documents reviewed as a plain list of extracted fields (no medical/KYC tabs).
-const fieldListDocumentTypes = new Set([...identityDocumentTypes, "financial_document", "proposal_form"]);
+const fieldListDocumentTypes = new Set([...identityDocumentTypes, "financial_document", "proposal_form", "agent_report"]);
 
 const caseSections: CaseSection[] = [
   "Document Review",
@@ -541,6 +545,7 @@ export default function App() {
                   || value === "aadhaar_card"
                   || value === "pan_card"
                   || value === "financial_document"
+                  || value === "agent_report"
                 ) {
                   setUploadDocumentType(value);
                 }
@@ -551,12 +556,23 @@ export default function App() {
               <option value="aadhaar_card">Aadhaar Card</option>
               <option value="pan_card">PAN Card</option>
               <option value="financial_document">Financial document</option>
+              <option value="agent_report">Agent report</option>
             </select>
           </label>
           <button type="button" className="primary-button" onClick={() => fileInput.current?.click()}>Add document</button>
-          <button type="button" className="secondary-button" onClick={() => setReviewDrawerOpen(true)}>Request requirements</button>
-          <button type="button" className="secondary-button" onClick={() => setActiveSection("Document Review")}>Manage documents <span className="button-count">{workspace.documents.length}</span></button>
-          <button type="button" className="secondary-button" onClick={() => openSource()}>View source</button>
+          <a
+            className="secondary-button"
+            href={buildRequirementsMailto(
+              {
+                applicant: workspace.case.applicant_display_name,
+                caseId: workspace.case.external_case_id,
+                proposal: workspace.case.proposal_number,
+              },
+              workspace.documents,
+            )}
+          >
+            Request requirements
+          </a>
           <button type="button" className="secondary-button" onClick={() => setActiveSection("HITL Review")}>
             HITL review <span className="button-count">{workspace.case_review.open_flags}</span>
           </button>
@@ -802,9 +818,8 @@ export default function App() {
                     sections={underwritingSections}
                     activeSection={activeUnderwritingSection}
                     onSelect={setActiveUnderwritingSection}
-                    isKycDocument={isKycDocument}
-                    document={selectedDocument}
-                    fields={latestDocumentFields}
+                    workspace={workspace}
+                    onSourceCitation={openAnalysisCitation}
                     caseInfo={{
                       applicant: workspace.case.applicant_display_name,
                       caseId: workspace.case.external_case_id,
@@ -1376,6 +1391,144 @@ const medicalUiSections: ReadonlySet<EvidenceField["ui_section"]> = new Set([
   "assessment",
 ]);
 
+type UnderwritingArea = (typeof underwritingSections)[number];
+
+/** Underwriting tabs that are filled from extracted document fields. */
+const documentBackedAreas: ReadonlySet<string> = new Set<UnderwritingArea>([
+  "Medical evidence",
+  "Financial review",
+  "Occupation & lifestyle",
+  "TSAR & compliance",
+  "Agent report",
+]);
+
+/** Fields placed by path, because their ui_section does not say which underwriting area they inform. */
+const areaFieldPaths: Record<"Medical evidence" | "Financial review" | "Occupation & lifestyle" | "TSAR & compliance", ReadonlySet<string>> = {
+  "Medical evidence": new Set(["declarations.medical_history", "agent.health_observations"]),
+  "Financial review": new Set([
+    "proposal.sum_assured",
+    "proposal.premium",
+    "proposal.payment_mode",
+    "benefits.rider_sum_assured",
+    "declarations.annual_income",
+    "declarations.existing_cover",
+    "declarations.previous_insurance",
+    "agent.estimated_income",
+  ]),
+  "Occupation & lifestyle": new Set([
+    "identity.occupation",
+    "identity.nature_of_work",
+    "financial.employer",
+    "financial.occupation",
+    "financial.employment_type",
+    "declarations.occupation",
+    "declarations.tobacco",
+    "lifestyle.tobacco",
+    "lifestyle.alcohol",
+    "agent.observed_occupation",
+    "agent.lifestyle_observations",
+  ]),
+  // TSAR is the total sum at risk: proposed cover plus existing cover.
+  "TSAR & compliance": new Set([
+    "proposal.sum_assured",
+    "benefits.rider_sum_assured",
+    "financial.existing_life_cover",
+    "financial.existing_policy_count",
+    "financial.proposed_cover",
+    "financial.combined_cover",
+    "declarations.existing_cover",
+    "declarations.previous_insurance",
+  ]),
+};
+
+/** Whether an extracted field belongs in an underwriting tab. Fields can appear in more than one tab. */
+function fieldInUnderwritingArea(field: EvidenceField, area: string): boolean {
+  if (area === "Medical evidence") {
+    return medicalUiSections.has(field.ui_section) || areaFieldPaths[area].has(field.field_path);
+  }
+  if (area === "Financial review") {
+    return field.ui_section === "bank_details" || areaFieldPaths[area].has(field.field_path);
+  }
+  if (area === "Occupation & lifestyle") return areaFieldPaths[area].has(field.field_path);
+  if (area === "TSAR & compliance") {
+    if (areaFieldPaths["Occupation & lifestyle"].has(field.field_path)) return false;
+    return field.ui_section === "identity"
+      || field.ui_section === "consent"
+      || field.field_path.startsWith("supporting_documents.")
+      || areaFieldPaths[area].has(field.field_path);
+  }
+  if (area === "Agent report") {
+    return field.field_path.startsWith("agent.") || agentSourcingPaths.has(field.field_path);
+  }
+  return false;
+}
+
+/** How the case was sourced, stated on the KYC and proposal forms. Shown with the agent report. */
+const agentSourcingPaths: ReadonlySet<string> = new Set([
+  "identity.referral_source",
+  "identity.referral_details",
+  "proposal.channel",
+]);
+
+/** Every underwriting tab with the fields it shows, for the JSON export. */
+function underwritingAreaFields(workspace: Workspace): Record<string, EvidenceField[]> {
+  const processed = new Set(
+    workspace.documents
+      .filter((item) => ["completed", "review_required"].includes(item.status))
+      .map((item) => item.id),
+  );
+  const result: Record<string, EvidenceField[]> = {};
+  for (const area of documentBackedAreas) {
+    result[area] = workspace.fields.filter(
+      (field) => processed.has(field.document_id) && hasUnderwritingValue(field) && fieldInUnderwritingArea(field, area),
+    );
+  }
+  return result;
+}
+
+/** Hide fields the document did not contain, unless a reviewer supplied a value. */
+function hasUnderwritingValue(field: EvidenceField): boolean {
+  return field.effective_value !== null && field.effective_value !== undefined && field.effective_value !== "";
+}
+
+/** Evidence normally collected for a case, used to prefill the requirements email. */
+const requirementDocuments: Array<{ types: string[]; label: string }> = [
+  { types: ["proposal_form"], label: "Signed proposal form" },
+  { types: ["kyc_individual"], label: "Individual KYC form" },
+  { types: ["aadhaar_card", "pan_card"], label: "Identity proof (Aadhaar or PAN)" },
+  { types: ["medical_report"], label: "Medical examination report" },
+  { types: ["financial_document"], label: "Income proof (ITR, Form 16, salary slips or bank statement)" },
+];
+
+/**
+ * Opens the user's mail app with a prefilled requirements request listing the usual case documents
+ * that have not been uploaded yet. Recipient is left blank on purpose.
+ */
+function buildRequirementsMailto(
+  caseInfo: { applicant: string; caseId: string; proposal: string },
+  documents: DocumentSummary[],
+): string {
+  const uploaded = new Set(documents.map((item) => item.document_type));
+  const missing = requirementDocuments
+    .filter((item) => !item.types.some((type) => uploaded.has(type)))
+    .map((item) => `- ${item.label}`);
+  const subject = `Requirements request - ${caseInfo.caseId}`;
+  const body = [
+    "Hello,",
+    "",
+    "To continue the underwriting review, please share the following requirement(s):",
+    "",
+    ...(missing.length ? missing : ["- "]),
+    "",
+    `Case ID: ${caseInfo.caseId}`,
+    `Proposal number: ${caseInfo.proposal}`,
+    `Life assured: ${caseInfo.applicant}`,
+    "",
+    "Thank you.",
+  ].join("\r\n");
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 /** Opens the user's mail app with a prefilled document request. Recipient is left blank on purpose. */
 function buildDocumentRequestMailto(
   caseInfo: { applicant: string; caseId: string; proposal: string },
@@ -1403,41 +1556,68 @@ function UnderwritingSection({
   sections,
   activeSection,
   onSelect,
-  isKycDocument,
-  document,
-  fields,
+  workspace,
   caseInfo,
   onOpenAssessment,
   onOpenReview,
   onCitation,
+  onSourceCitation,
   onReview,
 }: {
   sections: readonly string[];
   activeSection: string;
   onSelect: (section: (typeof underwritingSections)[number]) => void;
-  isKycDocument: boolean;
-  document: DocumentSummary | null;
-  fields: EvidenceField[];
+  workspace: Workspace;
   caseInfo: { applicant: string; caseId: string; proposal: string };
   onOpenAssessment: () => void;
   onOpenReview: () => void;
   onCitation: (field: EvidenceField) => void;
+  onSourceCitation: (citation: Citation) => void;
   onReview: (field: EvidenceField) => void;
 }) {
-  const selectedFields = fields.filter((field) => {
-    if (activeSection === "Medical evidence") return medicalUiSections.has(field.ui_section);
-    if (activeSection === "TSAR & compliance") return field.ui_section === "identity" || field.ui_section === "consent";
-    if (activeSection === "Financial review") return field.ui_section === "bank_details";
-    return false;
-  });
+  const { documents, fields } = workspace;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function downloadJson() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const data = await buildCaseExport(workspace, underwritingAreaFields(workspace));
+      saveJson(data, caseExportFilename(workspace.case.external_case_id));
+    } catch (error) {
+      setExportError(messageFor(error));
+    } finally {
+      setExporting(false);
+    }
+  }
+  const processedDocuments = documents.filter((item) => ["completed", "review_required"].includes(item.status));
+  const documentsById = new Map(processedDocuments.map((item) => [item.id, item]));
+  const selectedFields = fields.filter(
+    (field) => documentsById.has(field.document_id)
+      && hasUnderwritingValue(field)
+      && fieldInUnderwritingArea(field, activeSection),
+  );
   const hasConnectedEvidence = selectedFields.length > 0;
+  const sourceCount = new Set(selectedFields.map((field) => field.document_id)).size;
+  const sourceTag = !processedDocuments.length
+    ? "No processed documents"
+    : documentBackedAreas.has(activeSection)
+      ? `${sourceCount} of ${processedDocuments.length} document${processedDocuments.length === 1 ? "" : "s"} used`
+      : `${processedDocuments.length} processed document${processedDocuments.length === 1 ? "" : "s"}`;
 
   return (
     <div className="underwriting-section">
       <div className="section-intro">
         <div><span className="eyebrow">Case assessment</span><h2>Underwriting</h2></div>
-        <span className="tag neutral">{document ? document.filename : "No source document"}</span>
+        <div className="section-empty-actions">
+          <span className="tag neutral">{sourceTag}</span>
+          <button type="button" className="secondary-button compact" onClick={() => void downloadJson()} disabled={exporting}>
+            {exporting ? "Preparing JSON…" : "Download JSON"}
+          </button>
+        </div>
       </div>
+      {exportError ? <p className="notice" role="alert">The JSON export failed: {exportError}</p> : null}
       <nav className="underwriting-subnav" aria-label="Underwriting assessment areas">
         {sections.map((section) => (
           <button type="button" key={section} className={activeSection === section ? "active" : ""} onClick={() => {
@@ -1445,11 +1625,15 @@ function UnderwritingSection({
           }}>{section}</button>
         ))}
       </nav>
-      {activeSection === "Medical evidence" || activeSection === "TSAR & compliance" || activeSection === "Financial review" ? (
+      {activeSection === "Fraud review" ? (
+        <FraudReviewPanel workspace={workspace} refreshKey={workspaceRefreshKey(workspace)} onOpenReview={onOpenReview} />
+      ) : activeSection === "Reinsurance" ? (
+        <ReinsurancePanel workspace={workspace} refreshKey={workspaceRefreshKey(workspace)} onCitation={onSourceCitation} />
+      ) : documentBackedAreas.has(activeSection) ? (
         <section className="card-section">
           <div className="section-heading">
-            <div><h3>{activeSection}</h3><p>Source-linked candidates from the uploaded document. No underwriting decision is inferred.</p></div>
-            {fields.some((field) => field.review_state === "pending") ? <button type="button" className="secondary-button compact" onClick={onOpenReview}>Open evidence review</button> : null}
+            <div><h3>{activeSection}</h3><p>Source-linked candidates from all processed documents in this case. No underwriting decision is inferred.</p></div>
+            {selectedFields.some((field) => field.review_state === "pending") ? <button type="button" className="secondary-button compact" onClick={onOpenReview}>Open evidence review</button> : null}
           </div>
           {hasConnectedEvidence ? (
             <div className="evidence-list">
@@ -1457,7 +1641,8 @@ function UnderwritingSection({
                 <article className="evidence-row" key={field.id}>
                   <div className="evidence-value-block">
                     <div className="evidence-label-line"><h4>{field.label}</h4><span className={`status-badge status-${field.review_state}`}>{field.review_state.replaceAll("_", " ")}</span></div>
-                    <div className="field-value">{String(field.effective_value ?? "Not found")}</div>
+                    <div className="field-value">{formatValue(field.effective_value)}{field.unit ? ` ${field.unit}` : ""}</div>
+                    <small className="muted">From {documentsById.get(field.document_id)?.filename ?? "uploaded document"}</small>
                     {field.citations[0] ? <div className="citation-preview">Source citation · page {field.citations[0].page}<blockquote>{field.citations[0].excerpt}</blockquote></div> : null}
                   </div>
                   <div className="field-actions">
@@ -1469,11 +1654,9 @@ function UnderwritingSection({
             </div>
           ) : (
             <div className="section-empty-state">
-              <strong>{isKycDocument && activeSection === "TSAR & compliance"
-                ? "Identity evidence is not included in this document."
-                : isKycDocument && activeSection === "Medical evidence"
-                  ? "This is a KYC document. Medical evidence is not included in it."
-                  : "No connected evidence for this section."}</strong>
+              <strong>{processedDocuments.length
+                ? `None of the processed documents contain ${activeSection.toLowerCase()} evidence.`
+                : "No connected evidence for this section."}</strong>
               <p>Upload the relevant case document or connect the approved source before assessing this area.</p>
               <div className="section-empty-actions">
                 {documentRequestSections.has(activeSection) ? (
@@ -1488,7 +1671,7 @@ function UnderwritingSection({
         <section className="card-section section-empty-state">
           <span className="eyebrow">Source not connected</span>
           <h3>{activeSection}</h3>
-          <p>This workspace currently provides source-linked medical and individual KYC evidence. No financial, lifestyle, agent, fraud or reinsurance data is available for this case; status is intentionally left unassessed.</p>
+          <p>No uploaded document type carries {activeSection.toLowerCase()} data, and no internal system is connected for it. Status is intentionally left unassessed.</p>
           <div className="section-empty-actions">
             {documentRequestSections.has(activeSection) ? (
               <a className="primary-button" href={buildDocumentRequestMailto(caseInfo, activeSection)}>Ask for document</a>

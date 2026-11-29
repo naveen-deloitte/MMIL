@@ -26,6 +26,9 @@ frontend/coverage/
 # Local portable tools
 .tools/
 
+# TypeScript build cache
+*.tsbuildinfo
+
 # IDE / OS
 .vscode/
 .idea/
