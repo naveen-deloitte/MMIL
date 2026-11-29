@@ -48,6 +48,8 @@ MmilStack(
     model_id=ctx("modelId"),
     model_endpoint=ctx("modelEndpoint"),
     model_api_version=ctx("modelApiVersion"),
+    # Optional: -c restart=$(date +%s) restarts the app so new secret values are picked up.
+    restart_token=(str(app.node.try_get_context("restart")) if app.node.try_get_context("restart") else None),
     env=cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region=ctx("region")),
 )
 cdk.Tags.of(app).add("Project", "MMIL")

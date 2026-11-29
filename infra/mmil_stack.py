@@ -49,6 +49,7 @@ class MmilStack(Stack):
         model_id: str,
         model_endpoint: str,
         model_api_version: str,
+        restart_token: str | None = None,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -183,6 +184,10 @@ class MmilStack(Stack):
             "IDP_MODEL_ENDPOINT": model_endpoint,
             "IDP_MODEL_API_VERSION": model_api_version,
         }
+        # ECS reads secrets only when a task starts. Changing this value (-c restart=<anything>)
+        # creates a new task definition revision, so a changed key or password takes effect.
+        if restart_token:
+            environment["MMIL_RESTART_TOKEN"] = restart_token
         secrets = {"IDP_MODEL_API_KEY": ecs.Secret.from_secrets_manager(model_secret)}
 
         def log_driver(name: str) -> ecs.LogDriver:
@@ -237,6 +242,7 @@ class MmilStack(Stack):
         web = task.add_container(
             "web",
             image=web_image,
+            environment={"MMIL_RESTART_TOKEN": restart_token} if restart_token else None,
             secrets={"SITE_PASSWORD": ecs.Secret.from_secrets_manager(auth_secret)},
             logging=log_driver("web"),
             port_mappings=[ecs.PortMapping(container_port=8080)],
