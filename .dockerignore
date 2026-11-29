@@ -1,0 +1,24 @@
+# Keep the Docker build context small (CloudShell has limited disk) and free of secrets.
+.git
+.env
+.venv
+.kiro
+**/node_modules
+**/__pycache__
+**/*.egg-info
+frontend/dist
+frontend/var
+frontend/.tsupgrader
+var
+build
+sample-data
+infra/cdk.out
+infra/.venv
+*.log
+*.json.bak
+npm-audit*.json
+pip-audit.json
+runtime-audit.json
+final-npm-audit.json
+npm-outdated.json
+smoke-*

@@ -1,0 +1,13 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "stage": "dev",
+    "region": "ap-south-1",
+    "vpcId": "vpc-00bc5890e3bd9af1d",
+    "publicSubnetIds": "subnet-02ff5a66aad87fdfa,subnet-08ea9a65dc59596e5",
+    "privateSubnetIds": "subnet-018613428053cab9c,subnet-0080f9ad196979f8c",
+    "modelId": "gpt-5.4",
+    "modelEndpoint": "https://openai-india-west.openai.azure.com/openai/v1/",
+    "modelApiVersion": "2024-10-21"
+  }
+}
