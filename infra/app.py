@@ -2,7 +2,7 @@
 
 Deploys one self-contained stack (``Mmil-<stage>``) into the existing Launchpad VPC. It does not
 modify any ``Launchpad-*`` stack. Required context: ``allowedCidrs`` (comma-separated CIDRs, or
-``0.0.0.0/0`` for all IPs; the site always asks for the username and password).
+``0.0.0.0/0`` for all IPs; the site always shows a password login page first).
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ def ctx(name: str) -> str:
 
 
 stage = ctx("stage")
-# Every request needs the site username and password (nginx basic auth), so the site may be opened
+# Every request needs the site password (login page, checked by nginx), so the site may be opened
 # to all IPs with -c allowedCidrs=0.0.0.0/0. A narrower list still adds a second layer.
 allowed_cidrs = _list(app.node.try_get_context("allowedCidrs"))
 if not allowed_cidrs:

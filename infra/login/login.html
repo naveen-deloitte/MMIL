@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · MMIL Underwriting Workbench</title>
+  <link rel="stylesheet" href="/login.css">
+</head>
+<body>
+  <main class="login-card">
+    <div class="login-brand">MMIL</div>
+    <h1>Underwriting Workbench</h1>
+    <p>Demo environment. Enter the site password to continue.</p>
+    <form action="/auth" method="get" autocomplete="off">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autofocus>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="login-hint">If the page comes back here, the password was wrong. Try again.</p>
+  </main>
+</body>
+</html>

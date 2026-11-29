@@ -80,23 +80,16 @@ class MmilStack(Stack):
             secret_string_value=SecretValue.cfn_parameter(model_key),
         )
 
-        # Sign-in prompt in front of the whole site (nginx basic auth).
-        auth_user = CfnParameter(
-            self,
-            "AuthUser",
-            type="String",
-            default="mmil",
-            min_length=3,
-            allowed_pattern="[A-Za-z0-9._-]+",
-            description="Username for the site sign-in prompt",
-        )
+        # Password for the login page in front of the whole site (checked by nginx).
         auth_password = CfnParameter(
             self,
             "AuthPassword",
             type="String",
             no_echo=True,
             min_length=12,
-            description="Password for the site sign-in prompt (12+ characters)",
+            allowed_pattern="[A-Za-z0-9._-]+",
+            constraint_description="12+ characters: letters, digits, dot, underscore or hyphen.",
+            description="Site password for the login page",
         )
         auth_secret = secretsmanager.Secret(
             self,
@@ -244,8 +237,7 @@ class MmilStack(Stack):
         web = task.add_container(
             "web",
             image=web_image,
-            environment={"BASIC_AUTH_USER": auth_user.value_as_string},
-            secrets={"BASIC_AUTH_PASSWORD": ecs.Secret.from_secrets_manager(auth_secret)},
+            secrets={"SITE_PASSWORD": ecs.Secret.from_secrets_manager(auth_secret)},
             logging=log_driver("web"),
             port_mappings=[ecs.PortMapping(container_port=8080)],
         )
