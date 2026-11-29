@@ -42,6 +42,25 @@ class DeterministicLocalProvider:
         return ProviderResponse(fields=[], additional_facts=[])
 
 
+_BRACKETED_PASTE_MARKERS = ("\x1b[200~", "\x1b[201~")
+
+
+def _clean_api_key(raw: str) -> str:
+    """Return the key as a legal HTTP header value, or fail as not configured.
+
+    Keys pasted into a terminal or secret store can pick up a trailing newline or the terminal's
+    bracketed-paste markers (ESC[200~ ... ESC[201~). Either makes every request fail inside the
+    HTTP client before anything is sent, so they are removed here.
+    """
+    key = raw
+    for marker in _BRACKETED_PASTE_MARKERS:
+        key = key.replace(marker, "")
+    key = key.strip()
+    if not key or any(not ("\x21" <= char <= "\x7e") for char in key):
+        raise ProcessingError("provider_not_configured", retryable=False)
+    return key
+
+
 class OpenAICompatibleProvider:
     name = "openai-compatible"
 
@@ -53,11 +72,7 @@ class OpenAICompatibleProvider:
             endpoint = endpoint.copy_with(path=f"{endpoint.path.rstrip('/')}/chat/completions")
         self.endpoint = str(endpoint)
         self.model_version = settings.model_id
-        # Keys pasted into secret stores often carry a trailing space or newline, which is not a
-        # legal HTTP header value and makes every request fail before it is sent.
-        self.api_key = settings.model_api_key.get_secret_value().strip()
-        if not self.api_key:
-            raise ProcessingError("provider_not_configured", retryable=False)
+        self.api_key = _clean_api_key(settings.model_api_key.get_secret_value())
         self.request_headers = {"Authorization": f"Bearer {self.api_key}"}
         self.include_model_in_payload = True
         self.timeout = httpx.Timeout(300.0, connect=10.0)
