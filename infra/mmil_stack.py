@@ -221,8 +221,9 @@ class MmilStack(Stack):
             logging=log_driver("web"),
             port_mappings=[ecs.PortMapping(container_port=8080)],
         )
+        # nginx only needs the API process started; it answers 502 on /api until the API is ready.
         web.add_container_dependencies(
-            ecs.ContainerDependency(container=api, condition=ecs.ContainerDependencyCondition.HEALTHY)
+            ecs.ContainerDependency(container=api, condition=ecs.ContainerDependencyCondition.START)
         )
 
         service = ecs.FargateService(

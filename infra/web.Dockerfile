@@ -6,11 +6,11 @@ RUN npm ci
 COPY frontend ./
 RUN npm run build
 
-FROM nginx:1.27.4-alpine3.21
+# The unprivileged nginx image already runs as a non-root user and keeps its pid and temp files
+# in /tmp. The stock image needs root to write /run/nginx.pid, so it exits when started as nginx.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY infra/nginx-ecs.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-RUN chown -R nginx:nginx /var/cache/nginx /var/log/nginx /var/run /usr/share/nginx/html
 EXPOSE 8080
-USER nginx
 ENTRYPOINT []
 CMD ["nginx", "-g", "daemon off;"]
