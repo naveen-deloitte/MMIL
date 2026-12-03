@@ -1,0 +1,92 @@
+{
+  "contract_version": "1.0",
+  "extraction_id": "6f1c1c1e-0b7a-4c52-9a53-2f8f4d1b7a10",
+  "correlation_id": "req-20240601-0001",
+  "consumer_id": "mmil-workbench",
+  "status": "completed",
+  "generated_at": "2024-06-01T10:15:32Z",
+  "document": {
+    "document_id": "a3d5e2f0-1c44-4f0b-8a0e-5b2d9c7e1f21",
+    "document_version": 1,
+    "media_type": "application/pdf",
+    "page_count": 6,
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  },
+  "classification": {"document_type": "medical-report", "confidence": 0.98, "method": "rules"},
+  "run": {
+    "run_id": "0d8a7c34-5e1b-4a62-b0c1-77a1f3e9d412",
+    "document_type": "medical-report",
+    "schema_version": "1.0.0",
+    "configuration_checksum": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+    "extractor_version": "0.1.0",
+    "provider": "deterministic",
+    "model_version": null,
+    "prompt_version": null,
+    "started_at": "2024-06-01T10:15:30Z",
+    "completed_at": "2024-06-01T10:15:32Z",
+    "latency_ms": 2000
+  },
+  "fields": [
+    {
+      "path": "labs.hba1c",
+      "label": "HbA1c",
+      "section": "labs",
+      "group": "diabetes",
+      "data_type": "decimal",
+      "source_literal": "5.4",
+      "value": 5.4,
+      "unit": "%",
+      "status": "found",
+      "confidence": 0.96,
+      "validations": [],
+      "citations": [
+        {
+          "document_id": "a3d5e2f0-1c44-4f0b-8a0e-5b2d9c7e1f21",
+          "document_version": 1,
+          "page": 4,
+          "excerpt": "HbA1c: 5.4 %",
+          "bbox": {"x0": 0.1, "y0": 0.2, "x1": 0.3, "y1": 0.24}
+        }
+      ]
+    },
+    {
+      "path": "vitals.blood_pressure",
+      "label": "Blood pressure",
+      "section": "vitals",
+      "group": null,
+      "data_type": "string",
+      "source_literal": null,
+      "value": null,
+      "unit": "mmHg",
+      "status": "not_found",
+      "confidence": null,
+      "validations": [],
+      "citations": []
+    }
+  ],
+  "additional_facts": [
+    {
+      "id": "fact-001",
+      "name": "Reported allergy",
+      "category": "history",
+      "linked_field_path": null,
+      "data_type": "string",
+      "source_literal": "Allergic to penicillin",
+      "value": "penicillin",
+      "unit": null,
+      "status": "found",
+      "confidence": 0.9,
+      "validations": [],
+      "citations": [
+        {
+          "document_id": "a3d5e2f0-1c44-4f0b-8a0e-5b2d9c7e1f21",
+          "document_version": 1,
+          "page": 2,
+          "excerpt": "Allergic to penicillin",
+          "bbox": null
+        }
+      ]
+    }
+  ],
+  "evidence_counts": {"found": 1, "not_found": 1, "ambiguous": 0, "invalid": 0}
+}

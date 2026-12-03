@@ -312,7 +312,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .evidence-scroll { min-height: 0; padding: 2px 18px 28px; flex: 1; overflow-y: auto; }
 .evidence-scroll > .medical-tabs { margin: 0 -18px 14px; padding-inline: 18px; }
 .document-review-header { margin: 8px 0 12px; padding: 14px; }
-.document-select-control { min-width: min(360px, 45%); display: grid; gap: 4px; color: var(--gray-7); font-size: 11px; font-weight: 700; }
+.document-select-row { display: flex; align-items: flex-end; gap: 8px; }
+.document-select-control { width: 240px; max-width: 100%; display: grid; gap: 4px; color: var(--gray-7); font-size: 11px; font-weight: 700; }
 .document-select-control select, .hitl-filters select {
   min-height: 36px;
   padding: 7px 10px;
@@ -321,6 +322,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: var(--gray-10);
   background: var(--white);
 }
+.document-select-control select { width: 100%; min-height: 32px; padding: 5px 8px; font-size: 12px; text-overflow: ellipsis; }
 .document-review-summary { padding: 12px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--gray-3); }
 .document-review-summary > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .document-review-summary > div:first-child > strong { color: var(--gray-10); }
@@ -771,7 +773,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .case-section-tabs { padding-inline: 8px; }
   .case-section-tabs button { padding-inline: 9px; font-size: 11px; }
   .document-review-header .section-intro, .document-review-summary, .case-evidence-value { align-items: flex-start; flex-direction: column; }
-  .document-select-control { min-width: 100%; }
+  .document-select-row { width: 100%; }
+  .document-select-control { flex: 1; width: auto; }
   .case-review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hitl-filters { flex-direction: column; }
   .hitl-filters label { min-width: 100%; }

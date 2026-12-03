@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://idp.example.internal/contracts/idp-event.v1.schema.json",
+  "title": "IDP Event",
+  "description": "CloudEvents 1.0 structured-mode envelope for events published from the transactional outbox (SNS/EventBridge/SQS/webhook). Delivery is at-least-once: consumers dedupe on 'id'. Events carry references only; fetch the result via the API. PII/source text is never placed in the event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["specversion", "id", "source", "type", "time", "subject", "datacontenttype", "dataschema", "data"],
+  "properties": {
+    "specversion": {"const": "1.0"},
+    "id": {"type": "string", "format": "uuid", "description": "Stable per outbox row; identical on redelivery."},
+    "source": {"type": "string", "pattern": "^/idp/[a-z0-9-]+$", "examples": ["/idp/dev"]},
+    "type": {
+      "enum": [
+        "com.idp.extraction.queued.v1",
+        "com.idp.extraction.processing.v1",
+        "com.idp.extraction.completed.v1",
+        "com.idp.extraction.failed.v1"
+      ]
+    },
+    "time": {"type": "string", "format": "date-time"},
+    "subject": {"type": "string", "description": "extraction_id", "format": "uuid"},
+    "datacontenttype": {"const": "application/json"},
+    "dataschema": {"const": "https://idp.example.internal/contracts/idp-event.v1.schema.json"},
+    "correlationid": {"type": "string", "maxLength": 128},
+    "consumerid": {"type": "string", "maxLength": 128},
+    "sequence": {"type": "integer", "minimum": 1, "description": "Monotonic per extraction, for ordering."},
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extraction_id", "document_id", "status"],
+      "properties": {
+        "extraction_id": {"type": "string", "format": "uuid"},
+        "document_id": {"type": "string", "format": "uuid"},
+        "document_type": {"type": ["string", "null"]},
+        "schema_version": {"type": ["string", "null"]},
+        "status": {"enum": ["queued", "processing", "completed", "completed_with_warnings", "failed"]},
+        "stage": {"type": ["string", "null"]},
+        "evidence_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "found": {"type": "integer", "minimum": 0},
+            "not_found": {"type": "integer", "minimum": 0},
+            "ambiguous": {"type": "integer", "minimum": 0},
+            "invalid": {"type": "integer", "minimum": 0}
+          }
+        },
+        "result_url": {"type": "string", "description": "Relative API path, e.g. /api/v1/idp/extractions/{id}/result. Requires authenticated service context."},
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "retryable"],
+          "properties": {
+            "code": {"type": "string"},
+            "retryable": {"type": "boolean"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"enum": ["completed", "completed_with_warnings"]}}},
+          "then": {"required": ["result_url"]}
+        },
+        {
+          "if": {"properties": {"status": {"const": "failed"}}},
+          "then": {"required": ["error"]}
+        }
+      ]
+    }
+  }
+}

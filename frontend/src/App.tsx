@@ -79,10 +79,16 @@ type UploadDocumentType =
   | "kyc_individual"
   | "aadhaar_card"
   | "pan_card"
-  | "financial_document";
+  | "financial_document"
+  | "death_certificate";
 const identityDocumentTypes = new Set(["aadhaar_card", "pan_card"]);
 // Documents reviewed as a plain list of extracted fields (no medical/KYC tabs).
-const fieldListDocumentTypes = new Set([...identityDocumentTypes, "financial_document", "proposal_form"]);
+const fieldListDocumentTypes = new Set([
+  ...identityDocumentTypes,
+  "financial_document",
+  "proposal_form",
+  "death_certificate",
+]);
 
 const caseSections: CaseSection[] = [
   "Document Review",
@@ -541,6 +547,7 @@ export default function App() {
                   || value === "aadhaar_card"
                   || value === "pan_card"
                   || value === "financial_document"
+                  || value === "death_certificate"
                 ) {
                   setUploadDocumentType(value);
                 }
@@ -551,6 +558,7 @@ export default function App() {
               <option value="aadhaar_card">Aadhaar Card</option>
               <option value="pan_card">PAN Card</option>
               <option value="financial_document">Financial document</option>
+              <option value="death_certificate">Death certificate</option>
             </select>
           </label>
           <button type="button" className="primary-button" onClick={() => fileInput.current?.click()}>Add document</button>
@@ -611,6 +619,7 @@ export default function App() {
             {activeSection === "Document Review" ? (
               <>
                 <DocumentReviewHeader
+                  workspace={workspace}
                   documents={workspace.documents}
                   document={selectedDocument}
                   history={history}
@@ -1547,21 +1556,6 @@ function UnderwritingSection({
   onReview: (field: EvidenceField) => void;
 }) {
   const { documents, fields } = workspace;
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-
-  async function downloadJson() {
-    setExporting(true);
-    setExportError(null);
-    try {
-      const data = await buildCaseExport(workspace, underwritingAreaFields(workspace));
-      saveJson(data, caseExportFilename(workspace.case.external_case_id));
-    } catch (error) {
-      setExportError(messageFor(error));
-    } finally {
-      setExporting(false);
-    }
-  }
   const processedDocuments = documents.filter((item) => ["completed", "review_required"].includes(item.status));
   const documentsById = new Map(processedDocuments.map((item) => [item.id, item]));
   const selectedFields = fields.filter(
@@ -1581,14 +1575,8 @@ function UnderwritingSection({
     <div className="underwriting-section">
       <div className="section-intro">
         <div><span className="eyebrow">Case assessment</span><h2>Underwriting</h2></div>
-        <div className="section-empty-actions">
-          <span className="tag neutral">{sourceTag}</span>
-          <button type="button" className="secondary-button compact" onClick={() => void downloadJson()} disabled={exporting}>
-            {exporting ? "Preparing JSON…" : "Download JSON"}
-          </button>
-        </div>
+        <span className="tag neutral">{sourceTag}</span>
       </div>
-      {exportError ? <p className="notice" role="alert">The JSON export failed: {exportError}</p> : null}
       <nav className="underwriting-subnav" aria-label="Underwriting assessment areas">
         {sections.map((section) => (
           <button type="button" key={section} className={activeSection === section ? "active" : ""} onClick={() => {
@@ -1656,6 +1644,7 @@ function UnderwritingSection({
 }
 
 function DocumentReviewHeader({
+  workspace,
   documents,
   document,
   history,
@@ -1666,6 +1655,7 @@ function DocumentReviewHeader({
   onRetry,
   onRemove,
 }: {
+  workspace: Workspace;
   documents: DocumentSummary[];
   document: DocumentSummary | null;
   history: ExtractionHistory | null;
@@ -1676,6 +1666,22 @@ function DocumentReviewHeader({
   onRetry: (document: DocumentSummary) => void;
   onRemove: (document: DocumentSummary) => void;
 }) {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function downloadJson() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const data = await buildCaseExport(workspace, underwritingAreaFields(workspace));
+      saveJson(data, caseExportFilename(workspace.case.external_case_id));
+    } catch (error) {
+      setExportError(messageFor(error));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <section className="document-review-header card-section" aria-label="Selected document review">
       <div className="section-intro">
@@ -1685,25 +1691,32 @@ function DocumentReviewHeader({
           <p>Select a source to inspect its extracted fields, citations, and processing history.</p>
         </div>
         {documents.length ? (
-          <label className="document-select-control">
-            <span>Selected document</span>
-            <select
-              aria-label="Selected document"
-              value={document?.id ?? ""}
-              onChange={(event) => {
-                const next = documents.find((item) => item.id === event.target.value);
-                if (next) onSelect(next);
-              }}
-            >
-              {documents.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.filename} · {item.document_type.replaceAll("_", " ")}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="document-select-row">
+            <label className="document-select-control">
+              <span>Selected document</span>
+              <select
+                aria-label="Selected document"
+                value={document?.id ?? ""}
+                title={document ? `${document.filename} · ${document.document_type.replaceAll("_", " ")}` : undefined}
+                onChange={(event) => {
+                  const next = documents.find((item) => item.id === event.target.value);
+                  if (next) onSelect(next);
+                }}
+              >
+                {documents.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.filename} · {item.document_type.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="secondary-button compact" onClick={() => void downloadJson()} disabled={exporting}>
+              {exporting ? "Preparing JSON…" : "Download JSON"}
+            </button>
+          </div>
         ) : null}
       </div>
+      {exportError ? <p className="notice" role="alert">The JSON export failed: {exportError}</p> : null}
       {document ? (
         <>
           <div className="document-review-summary">

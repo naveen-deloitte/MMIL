@@ -1,0 +1,23 @@
+{
+  "specversion": "1.0",
+  "id": "b7e0c1a4-3f2d-4d1e-9a64-0c5e8b2f7d93",
+  "source": "/idp/dev",
+  "type": "com.idp.extraction.completed.v1",
+  "time": "2024-06-01T10:15:32Z",
+  "subject": "6f1c1c1e-0b7a-4c52-9a53-2f8f4d1b7a10",
+  "datacontenttype": "application/json",
+  "dataschema": "https://idp.example.internal/contracts/idp-event.v1.schema.json",
+  "correlationid": "req-20240601-0001",
+  "consumerid": "mmil-workbench",
+  "sequence": 3,
+  "data": {
+    "extraction_id": "6f1c1c1e-0b7a-4c52-9a53-2f8f4d1b7a10",
+    "document_id": "a3d5e2f0-1c44-4f0b-8a0e-5b2d9c7e1f21",
+    "document_type": "medical-report",
+    "schema_version": "1.0.0",
+    "status": "completed",
+    "stage": "published",
+    "evidence_counts": {"found": 1, "not_found": 1, "ambiguous": 0, "invalid": 0},
+    "result_url": "/api/v1/idp/extractions/6f1c1c1e-0b7a-4c52-9a53-2f8f4d1b7a10/result"
+  }
+}
