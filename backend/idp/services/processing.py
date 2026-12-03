@@ -152,6 +152,7 @@ class ProcessingService:
             "financial_document",
             "proposal_form",
             "agent_report",
+            "death_certificate",
             *IDENTITY_DOCUMENT_TYPES,
         }:
             # Identity, financial, proposal and agent documents are never sent to an external provider.

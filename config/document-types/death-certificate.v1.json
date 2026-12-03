@@ -1,0 +1,187 @@
+{
+  "document_type": "death_certificate",
+  "schema_version": "1.0.0",
+  "display_name": "Death certificate",
+  "classification": {
+    "hints": ["death certificate", "certificate of death", "registration of death", "registrar of births and deaths", "date of death"],
+    "minimum_confidence": 0.8,
+    "separation_margin": 0.1,
+    "on_uncertain": "require_type_selection"
+  },
+  "constraints": {
+    "media_types": ["application/pdf", "image/jpeg", "image/png", "image/tiff"],
+    "max_pages": 10
+  },
+  "extraction": {
+    "strategy": "deterministic_only",
+    "prompt_version": "death-certificate-local-1.0.0",
+    "capture_additional_facts": false
+  },
+  "additional_facts": {
+    "enabled": false,
+    "allowed_categories": [],
+    "citations_required": true,
+    "max_items": 0
+  },
+  "fields": [
+    {
+      "path": "deceased.full_name",
+      "label": "Name of deceased",
+      "description": "Name of the deceased exactly as printed on the certificate. Never inferred.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Deceased person",
+      "required": true,
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Name[ \\t]+of[ \\t]+(?:the[ \\t]+)?(?:Deceased|Person)|Deceased(?:'s)?[ \\t]+Name|Name)[ \\t]*[:\\-][ \\t]*(?P<value>[A-Za-z][A-Za-z .'-]{1,80}?)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "deceased.date_of_birth",
+      "label": "Date of birth",
+      "description": "Date of birth of the deceased as printed on the certificate, if present.",
+      "data_type": "date",
+      "ui_section": "supporting_documents",
+      "ui_group": "Deceased person",
+      "normalizers": ["trim"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Date[ \\t]+of[ \\t]+Birth|DOB)[ \\t]*[:\\-][ \\t]*(?P<value>\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}[ /-][A-Za-z]{3,9}[ /-]\\d{4})[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "deceased.age",
+      "label": "Age at death",
+      "description": "Age of the deceased as printed on the certificate.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Deceased person",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*Age(?:[ \\t]+at[ \\t]+(?:the[ \\t]+time[ \\t]+of[ \\t]+)?Death)?[ \\t]*[:\\-][ \\t]*(?P<value>\\d{1,3}(?:[ \\t]*(?:years?|yrs?|months?|days?))?)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "deceased.gender",
+      "label": "Gender",
+      "description": "Gender or sex of the deceased as printed on the certificate.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Deceased person",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Gender|Sex)[ \\t]*[:\\-][ \\t]*(?P<value>Male|Female|Transgender|Other)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "deceased.parent_or_spouse_name",
+      "label": "Father's / spouse's name",
+      "description": "Father's, mother's or spouse's name of the deceased as printed, if present.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Deceased person",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Father['\u2019]?s?|Mother['\u2019]?s?|Husband['\u2019]?s?|Spouse['\u2019]?s?|Father/Husband['\u2019]?s?)[ \\t]+Name[ \\t]*[:\\-][ \\t]*(?P<value>[A-Za-z][A-Za-z .'-]{1,80}?)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "death.date_of_death",
+      "label": "Date of death",
+      "description": "Date of death as printed on the certificate.",
+      "data_type": "date",
+      "ui_section": "supporting_documents",
+      "ui_group": "Death details",
+      "required": true,
+      "normalizers": ["trim"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*Date[ \\t]+of[ \\t]+Death[ \\t]*[:\\-][ \\t]*(?P<value>\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}[ /-][A-Za-z]{3,9}[ /-]\\d{4})[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "death.place_of_death",
+      "label": "Place of death",
+      "description": "Place of death as printed on the certificate.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Death details",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*Place[ \\t]+of[ \\t]+Death[ \\t]*[:\\-][ \\t]*(?P<value>[^\\r\\n]{2,160}?)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "death.cause_of_death",
+      "label": "Cause of death",
+      "description": "Cause of death exactly as stated on the certificate. Never inferred.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Death details",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Cause[ \\t]+of[ \\t]+Death|Manner[ \\t]+of[ \\t]+Death)[ \\t]*[:\\-][ \\t]*(?P<value>[^\\r\\n]{2,240}?)[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "registration.registration_number",
+      "label": "Registration number",
+      "description": "Death registration number printed on the certificate. A well-formed number is not an officially verified number.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Registration",
+      "required": true,
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Registration|Reg\\.?|Certificate)[ \\t]+(?:Number|No\\.?)[ \\t]*[:\\-][ \\t]*(?P<value>[A-Za-z0-9][A-Za-z0-9/._-]{1,60})[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "registration.registration_date",
+      "label": "Registration date",
+      "description": "Date the death was registered, as printed on the certificate.",
+      "data_type": "date",
+      "ui_section": "supporting_documents",
+      "ui_group": "Registration",
+      "normalizers": ["trim"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*Date[ \\t]+of[ \\t]+Registration[ \\t]*[:\\-][ \\t]*(?P<value>\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}[ /-][A-Za-z]{3,9}[ /-]\\d{4})[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "registration.issue_date",
+      "label": "Date of issue",
+      "description": "Date the certificate was issued, as printed.",
+      "data_type": "date",
+      "ui_section": "supporting_documents",
+      "ui_group": "Registration",
+      "normalizers": ["trim"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*Date[ \\t]+of[ \\t]+Issue[ \\t]*[:\\-][ \\t]*(?P<value>\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{1,2}[ /-][A-Za-z]{3,9}[ /-]\\d{4})[ \\t]*$"}
+      ]
+    },
+    {
+      "path": "registration.issuing_authority",
+      "label": "Issuing authority",
+      "description": "Registrar or authority that issued the certificate, as printed.",
+      "data_type": "text",
+      "ui_section": "supporting_documents",
+      "ui_group": "Registration",
+      "normalizers": ["trim", "collapse_whitespace"],
+      "validators": ["type"],
+      "patterns": [
+        {"regex": "(?im)^[ \\t]*(?:Issuing[ \\t]+Authority|Issued[ \\t]+By|Registrar)[ \\t]*[:\\-][ \\t]*(?P<value>[^\\r\\n]{2,160}?)[ \\t]*$"}
+      ]
+    }
+  ]
+}

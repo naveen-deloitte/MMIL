@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://idp.example.internal/contracts/idp-result.v1.schema.json",
+  "title": "IDP Extraction Result",
+  "description": "Standard result envelope returned by GET /api/v1/idp/extractions/{id}/result and embedded in completion events. Every non-null value carries at least one citation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "extraction_id", "document", "status", "run", "fields", "additional_facts", "evidence_counts", "generated_at"],
+  "properties": {
+    "contract_version": {"const": "1.0"},
+    "extraction_id": {"$ref": "#/$defs/uuid"},
+    "correlation_id": {"type": "string", "maxLength": 128},
+    "consumer_id": {"type": "string", "maxLength": 128},
+    "status": {"enum": ["completed", "completed_with_warnings", "failed"]},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "document_version", "media_type", "page_count", "sha256"],
+      "properties": {
+        "document_id": {"$ref": "#/$defs/uuid"},
+        "document_version": {"type": "integer", "minimum": 1},
+        "media_type": {"enum": ["application/pdf", "image/jpeg", "image/png", "image/tiff"]},
+        "page_count": {"type": "integer", "minimum": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_type", "confidence", "method"],
+      "properties": {
+        "document_type": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "method": {"enum": ["rules", "model", "consumer_supplied"]}
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "document_type", "schema_version", "configuration_checksum", "extractor_version", "started_at", "completed_at"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/uuid"},
+        "document_type": {"type": "string"},
+        "schema_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+        "configuration_checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "extractor_version": {"type": "string"},
+        "provider": {"type": ["string", "null"]},
+        "model_version": {"type": ["string", "null"]},
+        "prompt_version": {"type": ["string", "null"]},
+        "started_at": {"type": "string", "format": "date-time"},
+        "completed_at": {"type": "string", "format": "date-time"},
+        "latency_ms": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "fields": {
+      "description": "Stable, schema-defined primary fields. 'path' is the integration key within a schema_version.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/field"}
+    },
+    "additional_facts": {
+      "description": "Bounded, grounded facts outside the configured schema. Not stable across schema versions.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {"$ref": "#/$defs/additional_fact"}
+    },
+    "evidence_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found", "not_found", "ambiguous", "invalid"],
+      "properties": {
+        "found": {"type": "integer", "minimum": 0},
+        "not_found": {"type": "integer", "minimum": 0},
+        "ambiguous": {"type": "integer", "minimum": 0},
+        "invalid": {"type": "integer", "minimum": 0}
+      }
+    },
+    "error": {"$ref": "#/$defs/error"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "failed"}}},
+      "then": {"required": ["error"]}
+    }
+  ],
+  "$defs": {
+    "uuid": {"type": "string", "format": "uuid"},
+    "bbox": {
+      "description": "Normalised page coordinates, 0..1, origin top-left.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x0", "y0", "x1", "y1"],
+      "properties": {
+        "x0": {"type": "number", "minimum": 0, "maximum": 1},
+        "y0": {"type": "number", "minimum": 0, "maximum": 1},
+        "x1": {"type": "number", "minimum": 0, "maximum": 1},
+        "y1": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "document_version", "page", "excerpt"],
+      "properties": {
+        "document_id": {"$ref": "#/$defs/uuid"},
+        "document_version": {"type": "integer", "minimum": 1},
+        "page": {"type": "integer", "minimum": 1},
+        "excerpt": {"type": "string", "minLength": 1, "maxLength": 1000},
+        "bbox": {"oneOf": [{"$ref": "#/$defs/bbox"}, {"type": "null"}]}
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity"],
+      "properties": {
+        "code": {"type": "string"},
+        "severity": {"enum": ["info", "warning", "error"]},
+        "message": {"type": ["string", "null"]},
+        "rule": {"type": ["string", "null"]}
+      }
+    },
+    "grounded": {
+      "type": "object",
+      "required": ["data_type", "source_literal", "value", "status", "confidence", "validations", "citations"],
+      "properties": {
+        "data_type": {"enum": ["string", "integer", "decimal", "boolean", "date", "datetime", "enum", "object"]},
+        "source_literal": {"type": ["string", "null"]},
+        "value": {},
+        "unit": {"type": ["string", "null"]},
+        "status": {"enum": ["found", "not_found", "ambiguous", "invalid"]},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "validations": {"type": "array", "items": {"$ref": "#/$defs/validation"}},
+        "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}}
+      },
+      "if": {"properties": {"value": {"not": {"type": "null"}}}, "required": ["value"]},
+      "then": {"properties": {"citations": {"minItems": 1}}}
+    },
+    "field": {
+      "allOf": [
+        {"$ref": "#/$defs/grounded"},
+        {
+          "type": "object",
+          "required": ["path", "label"],
+          "properties": {
+            "path": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"},
+            "label": {"type": "string"},
+            "section": {"type": ["string", "null"]},
+            "group": {"type": ["string", "null"]}
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "additional_fact": {
+      "allOf": [
+        {"$ref": "#/$defs/grounded"},
+        {
+          "type": "object",
+          "required": ["id", "name", "category"],
+          "properties": {
+            "id": {"type": "string"},
+            "name": {"type": "string"},
+            "category": {"type": "string"},
+            "linked_field_path": {"type": ["string", "null"]}
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "error": {
+      "description": "Safe error. Never contains source text, model output, filenames, object paths, SQL or secrets.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "retryable"],
+      "properties": {
+        "code": {"type": "string"},
+        "title": {"type": "string"},
+        "retryable": {"type": "boolean"}
+      }
+    }
+  }
+}
